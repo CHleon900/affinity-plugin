@@ -12,6 +12,9 @@
 源码在同级私有目录 `../affinity-plugin-closed`。开源仓里没有 `gallery_core.py` / `fx_params.py`，
 没装这个包时滤镜库为空，其余功能（抠图、预设、插件管理）照常可用。
 
+安装包内附 `THIRD_PARTY_LICENSES.txt`（Python / NumPy / SciPy / Pillow 等组件的许可全文）与
+`LICENSE-fx.gallery.txt`（闭源滤镜包的使用条款）；两者由 `packaging/build_package.ps1` 自动放进安装目录。
+
 ## 插件包（.affpkg）
 
 ```

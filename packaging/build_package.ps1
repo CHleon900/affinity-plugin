@@ -65,6 +65,10 @@ if (Test-Path $rt) {
     Write-Warning "runtime missing ($rt) - package will fall back to system python"
 }
 
+# 许可与条款（随安装包分发）
+Copy-Item (Join-Path $repo "packaging\THIRD_PARTY_LICENSES.txt") $out -Force
+if (Test-Path (Join-Path $repo "packaging\LICENSE-fx.gallery.txt")) { Copy-Item (Join-Path $repo "packaging\LICENSE-fx.gallery.txt") $out -Force }
+
 # installer scripts + readme
 Copy-Item (Join-Path $repo "packaging\installer\install.ps1") $out -Force
 Copy-Item (Join-Path $repo "packaging\installer\uninstall.ps1") $out -Force
@@ -74,7 +78,7 @@ Copy-Item (Join-Path $repo "packaging\installer\README.txt") $out -Force
 
 # BOM for every UTF-8 text file (PowerShell 5.1 needs it for Chinese)
 $enc = New-Object System.Text.UTF8Encoding($true)
-foreach ($n in "install.ps1", "uninstall.ps1", "README.txt") {
+foreach ($n in "install.ps1", "uninstall.ps1", "README.txt", "THIRD_PARTY_LICENSES.txt", "LICENSE-fx.gallery.txt") {
     $p = Join-Path $out $n
     $text = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
     [System.IO.File]::WriteAllText($p, $text, $enc)
