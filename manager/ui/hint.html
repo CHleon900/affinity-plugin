@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=360, initial-scale=1">
+<title>Affinity 快捷键提示</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; color: #15130F; -webkit-user-select: none; user-select: none; }
+  #strip {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px 0 12px;
+    background: #F5EDDC;
+    border: 1px solid rgba(21, 19, 15, .55);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+    white-space: nowrap; overflow: hidden;
+  }
+  #strip.empty { display: none; }
+  .ctx { font-size: 13px; font-weight: 700; letter-spacing: .02em; flex: none; }
+  .sep { width: 1px; height: 13px; background: rgba(21, 19, 15, .25); flex: none; }
+  .keys { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+  .pair { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+  .pair + .pair { margin-left: 14px; }
+  kbd { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; line-height: 1; height: 19px; padding: 0 5px; border-radius: 2px; background: #15130F; color: #F5EDDC; display: inline-flex; align-items: center; flex: none; }
+  .lbl { font-size: 12px; color: #2A251D; }
+</style>
+</head>
+<body>
+<div id="strip" class="empty">
+  <span class="ctx" id="ctx"></span>
+  <span class="sep" id="sep"></span>
+  <span class="keys" id="keys"></span>
+</div>
+<script src="hint.js"></script>
+</body>
+</html>

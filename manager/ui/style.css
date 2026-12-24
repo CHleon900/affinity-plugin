@@ -329,7 +329,7 @@ body.expanded #panel { display: flex; }
 .set-btn { flex: 0 0 auto; font: inherit; font-size: 10px; line-height: 16px; padding: 1px 7px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
 .set-btn:hover { border-color: var(--orange); color: var(--orange); }
 .switch { position: relative; flex: 0 0 30px; width: 30px; height: 16px; border: 1px solid rgba(21,19,15,.18); background: rgba(21,19,15,.05); }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--dim); transition: transform 150ms cubic-bezier(.22,1,.36,1), background 150ms; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--muted); transition: transform 150ms cubic-bezier(.22,1,.36,1), background 150ms; }
 .switch:hover { border-color: rgba(21,19,15,.34); }
 .switch.on { border-color: var(--orange); background: rgba(194, 102, 47, .12); }
 .switch.on::after { transform: translateX(14px); background: var(--orange); }
@@ -554,3 +554,82 @@ body.expanded #panel { display: flex; }
 .np-check { width: 13px; height: 13px; accent-color: #C2662F; margin: 0 3px; }
 .fx-groupbox.fx-native .fx-group-name { color: #8A5A33; }
 
+/* ================= 2026-12-25 去表格化：模块牌 / 样本卡 / 键帽卡 ================= */
+/* 插件页：一块块「模块牌」，右边是真开关，点牌面看详情 */
+.plate { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--paper-3);
+  border: 1px solid var(--line-soft); clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.plate.is-off { background: transparent; border-style: dashed; border-color: var(--line); }
+.plate-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 11px; text-align: left; }
+.plate-ic { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--orange-hi);
+  box-shadow: 0 0 0 3px var(--paper-3), 0 0 0 4px rgba(194, 102, 47, .30); }
+.plate.is-off .plate-ic { background: #B9AC90; box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px rgba(21, 19, 15, .14); }
+.plate-ic svg { display: block; width: 22px; height: 22px; }
+.plate-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plate-name { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plate-sub { font-family: var(--mono); font-size: 9px; letter-spacing: .03em; color: var(--muted); }
+.plate-main:hover .plate-name { color: var(--orange); }
+.plate-state { flex: 0 0 auto; font-size: 10px; color: var(--faint); letter-spacing: .04em; }
+.plate-add { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border: 1px dashed var(--line); color: var(--muted); font-size: 11px; letter-spacing: .06em; }
+.plate-add:hover { border-color: var(--orange); color: var(--orange); }
+.plate-add svg { display: block; }
+.d-hero .item-ic { flex-basis: 34px; width: 34px; height: 34px; }
+.d-hero .item-ic svg { width: 21px; height: 21px; }
+
+/* 滤镜库：分组拨片 + 两列样本卡 */
+.fx-rail { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 9px; }
+.fx-chip { display: inline-flex; align-items: center; gap: 3px; font: 11px/1 var(--sans); letter-spacing: .03em;
+  padding: 4px 8px; border: 1px solid var(--line-soft); color: var(--ink-2); background: transparent; }
+.fx-chip:hover { border-color: var(--line); color: var(--ink); }
+.fx-chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fx-chip-n { font-family: var(--mono); font-size: 8.5px; opacity: .55; }
+.fx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding-bottom: 14px; }
+.fx-tile { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left;
+  min-height: 46px; padding: 8px 9px; background: var(--paper-3); border: 1px solid var(--line-soft);
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
+.fx-tile:hover { border-color: var(--line); background: var(--paper-2); }
+.fx-tile.sel { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fx-tile-t { font-size: 12px; font-weight: 600; letter-spacing: .02em; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-tile-e { font-family: var(--mono); font-size: 8.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-tile.sel .fx-tile-e { color: var(--paper-2); opacity: .6; }
+.fx-tile.has-thumb { padding: 0 0 6px; justify-content: flex-start; gap: 0; overflow: hidden; }
+.fx-tile.has-thumb .fx-thumb { width: 100%; height: 56px; object-fit: cover; display: block; background: var(--paper-2); margin-bottom: 5px; }
+.fx-tile.has-thumb .fx-tile-t { padding: 0 8px; font-size: 11.5px; }
+.fx-tile.has-thumb .fx-tile-e { padding: 0 8px; }
+.fx-tile-x { position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; display: grid; place-items: center;
+  background: rgba(245, 237, 220, .9); color: var(--ink-2); font: 12px/1 var(--mono); border: 1px solid var(--line-soft); }
+.fx-tile-x:hover { color: #C2402A; }
+
+/* 设置页：卡片化 + 大键帽 */
+.set-list { display: flex; flex-direction: column; gap: 10px; }
+.set-card { background: var(--paper-3); border: 1px solid var(--line-soft); padding: 9px 11px 11px;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.set-cap { font-size: 9px; letter-spacing: .14em; color: var(--faint); margin-bottom: 4px; }
+.set-head { display: flex; align-items: center; gap: 8px; }
+.set-head .set-name { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; flex: 1 1 auto; min-width: 0; }
+.set-hit .switch { margin-left: auto; }
+.set-hot-keys { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
+.set-hot-keys i { font-style: normal; font-size: 10px; color: var(--faint); }
+.set-hot-keys kbd { font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 24px; min-width: 24px; padding: 0 8px; text-align: center;
+  color: var(--paper-3); background: var(--ink); border-radius: 3px; box-shadow: 0 2px 0 rgba(21, 19, 15, .30); }
+.set-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-size: 10px; line-height: 16px; color: var(--muted); }
+.set-pair { display: grid; grid-template-columns: 1fr 1fr; margin-top: 2px; }
+.set-cell { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.set-cell:first-child { padding-right: 10px; }
+.set-cell + .set-cell { border-left: 1px solid var(--line-soft); padding-left: 10px; }
+.set-cell .set-name { font-size: 11.5px; font-weight: 600; letter-spacing: .01em; flex: 1 1 auto; min-width: 0; }
+.set-btn { flex: 0 0 auto; font: inherit; font-size: 10px; line-height: 16px; padding: 2px 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.set-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+/* 参数页：取景框四角 + 带填充与刻度的滑杆 */
+.fxp-head .ph-cn { font-size: 15px; }
+.fxp-shot::before, .fxp-shot::after { content: ""; position: absolute; width: 11px; height: 11px; pointer-events: none; }
+.fxp-shot::before { left: 6px; top: 6px; border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+.fxp-shot::after { right: 6px; bottom: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.np-row { gap: 4px 8px; }
+.np-name { font-size: 12px; color: var(--ink-2); }
+.np-val { font-size: 12px; font-weight: 700; color: var(--ink); }
+.np-range { height: 18px; }
+.np-range::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(to right, var(--orange) 0 var(--p, 50%), rgba(21, 19, 15, .16) var(--p, 50%) 100%); }
+.np-range::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4.5px; background: var(--ink); border: 1px solid var(--paper); box-shadow: 0 0 0 1px var(--ink); border-radius: 50%; }
+.fxp-actions { gap: 8px; }
+.fxp-actions .mini { min-width: 64px; height: 30px; font-size: 12px; }

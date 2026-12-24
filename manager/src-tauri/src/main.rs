@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 
 /// 悬浮球只“贴”在 Affinity 窗口上方：不用 alwaysOnTop（那是全局置顶），
 /// 而是每 600ms 把自己插到 Affinity 在 z 序里的正上方；别的应用被激活时自然盖住它。
@@ -267,6 +267,22 @@ mod win_anchor {
     pub fn show_no_activate(h: Hwnd) { unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) }; }
     pub fn hide(h: Hwnd) { unsafe { ShowWindow(h, SW_HIDE) }; }
     pub fn minimized(h: Hwnd) -> bool { (unsafe { IsIconic(h) }) != 0 }
+
+    /// 给窗口加扩展样式位（只或上新增位，不整份重写：整份重写会把剥掉的标题栏样式带回来）。
+    pub fn add_exstyle(h: Hwnd, bits: isize) {
+        const GWL_EXSTYLE: i32 = -20;
+        let cur = unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) };
+        if cur & bits == bits { return; }
+        unsafe {
+            SetWindowLongPtrW(h, GWL_EXSTYLE, cur | bits);
+            SetWindowPos(h, 0, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+
+    /// 直接摆位并改尺寸（不换 z 序、不抢前台），给提示条窗口用。
+    pub fn place(h: Hwnd, x: i32, y: i32, w: i32, hh: i32) -> bool {
+        unsafe { SetWindowPos(h, 0, x, y, w, hh, SWP_NOZORDER | SWP_NOACTIVATE) != 0 }
+    }
 }
 
 /// 窗口事件钩子：前台切换、宿主移动/缩放/最小化/关闭都**立刻**唤醒锚定线程。
@@ -370,6 +386,84 @@ fn request_manual_show(app: &tauri::AppHandle) {
 }
 
 #[cfg(windows)]
+/// 提示条窗口（label = "hint"）：贴宿主底部的 CAD 式快捷键提示。
+/// 用 Win32 直接摆位/显示，不走 Tauri 的 show()/set_size()——那会把剥掉的标题栏样式加回来，
+/// 也避免经过 tao 的 window flags 把 WS_EX_* 整份重写。
+#[cfg(windows)]
+mod hint {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+
+    static TEXT: Mutex<Option<(String, Vec<String>)>> = Mutex::new(None);
+    static STYLED: AtomicBool = AtomicBool::new(false);
+    static PLACED: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
+
+    const WS_EX_TRANSPARENT: isize = 0x0000_0020;
+    const WS_EX_TOOLWINDOW: isize = 0x0000_0080;
+    const WS_EX_NOACTIVATE: isize = 0x0800_0000;
+    const WS_EX_LAYERED: isize = 0x0008_0000;
+
+    pub fn set(ctx: String, items: Vec<String>) {
+        let empty = ctx.is_empty() && items.is_empty();
+        if let Ok(mut g) = TEXT.lock() {
+            *g = if empty { None } else { Some((ctx, items)) };
+        }
+    }
+
+    pub fn get() -> (String, Vec<String>) {
+        match TEXT.lock() {
+            Ok(g) => match g.as_ref() {
+                Some((c, it)) => (c.clone(), it.clone()),
+                None => (String::new(), Vec::new()),
+            },
+            Err(_) => (String::new(), Vec::new()),
+        }
+    }
+
+    /// 锚定线程每轮调：宿主在前台且有提示内容才亮；位置 = 宿主底中（有滚动条交界点就贴在它上方）。
+    pub fn sync(hw: isize, host: Option<(isize, i32, i32, i32, i32)>) {
+        if !STYLED.load(Ordering::SeqCst) {
+            // 不激活、不进任务栏、鼠标点穿。实测（WebView2 + 本机 Win11）：只加 WS_EX_TRANSPARENT 挡点击；
+            // 必须同时加 WS_EX_LAYERED（且不调用 SetLayeredWindowAttributes——调了 WebView2 就不渲染了），
+            // 系统 hit-test 才会跳过本窗、落到下面的 Affinity 上。
+            crate::win_anchor::add_exstyle(hw, WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_LAYERED);
+            STYLED.store(true, Ordering::SeqCst);
+        }
+        let has = TEXT.lock().map(|g| g.is_some()).unwrap_or(false);
+        let cur = crate::win_anchor::visible(hw);
+        let (Some((a, al, at, aw, ah)), true) = (host, has) else {
+            if cur {
+                crate::win_anchor::hide(hw);
+                crate::win_anchor::log("HINT HIDE");
+                if let Ok(mut g) = PLACED.lock() { *g = None; }
+            }
+            return;
+        };
+        let d = crate::win_anchor::dpi(a).max(96) as i32;
+        let ww = (360 * d + 48) / 96;
+        let wh = (40 * d + 48) / 96;
+        let gap = (10 * d + 48) / 96;
+        let x = al + (aw - ww) / 2;
+        let bottom = if crate::win_anchor::default_target() {
+            crate::corner_probe::corner_for(al, at, aw, ah).map(|(_, vy)| vy - gap).unwrap_or(at + ah - gap)
+        } else {
+            at + ah - gap
+        };
+        let y = bottom - wh;
+        let target = (x, y, ww, wh);
+        let Ok(mut placed) = PLACED.lock() else { return };
+        if *placed != Some(target) || !cur {
+            crate::win_anchor::place(hw, x, y, ww, wh);
+            *placed = Some(target);
+        }
+        drop(placed);
+        if !cur {
+            crate::win_anchor::show_no_activate(hw);
+            crate::win_anchor::log(&format!("HINT SHOW {}x{} at {},{}", ww, wh, x, y));
+        }
+    }
+}
+
 fn spawn_win_anchor(app: tauri::AppHandle) {
     use std::sync::atomic::Ordering;
     std::thread::spawn(move || {
@@ -457,6 +551,16 @@ fn spawn_win_anchor(app: tauri::AppHandle) {
                 }
                 None => false,
             };
+            // 提示条窗口（hint）：贴在宿主底中，宿主不在前台/最小化时跟着隐藏。
+            if let Some(hw) = app.get_webview_window("hint") {
+                if let Ok(hh) = hw.hwnd() {
+                    let host = aff.filter(|_| host_ok).map(|a| {
+                        let (al, at, aw, ah) = win_anchor::window_rect(a);
+                        (a, al, at, aw, ah)
+                    });
+                    hint::sync(hh.0 as isize, host);
+                }
+            }
             // 收起态（小球）贴着宿主右下角走：宿主不是全屏时也不会飘到无关的地方。
             // 藏在后台时也照样摆位，亮出来时不会从旧坐标跳一下。
             let (mw, mh) = { let r = win_anchor::window_rect(me); (r.2, r.3) };
@@ -1391,6 +1495,17 @@ mod hotkey {
 
     pub fn enabled() -> bool { ENABLED.load(Ordering::SeqCst) }
 
+    /// 给设置页用：刚启动那一瞬线程还没注册完，稍等一下再判，避免界面先显示「关」。
+    pub fn state() -> bool {
+        if ENABLED.load(Ordering::SeqCst) { return true; }
+        if !WANT.load(Ordering::SeqCst) { return false; }
+        for _ in 0..15 {
+            std::thread::sleep(Duration::from_millis(30));
+            if ENABLED.load(Ordering::SeqCst) { return true; }
+        }
+        ENABLED.load(Ordering::SeqCst)
+    }
+
     pub fn set_enabled(on: bool) -> bool {
         WANT.store(on, Ordering::SeqCst);
         for _ in 0..20 {
@@ -1401,7 +1516,8 @@ mod hotkey {
     }
 
     /// 常驻线程：每 120ms 看一次 WANT，需要时注册/注销热键并抽 WM_HOTKEY。
-    pub fn start(app: tauri::AppHandle) {
+    pub fn start(app: tauri::AppHandle, initial_on: bool) {
+        WANT.store(initial_on, Ordering::SeqCst);
         std::thread::spawn(move || {
             let mut registered = false;
             loop {
@@ -1853,10 +1969,41 @@ fn autoexit_set(app: tauri::AppHandle, enabled: bool) -> bool {
 
 
 #[tauri::command]
-fn hotkey_state() -> bool { hotkey::enabled() }
+fn hotkey_state() -> bool { hotkey::state() }
+
+fn hotkey_cfg_path(app: &tauri::AppHandle) -> PathBuf {
+    match app.path().app_config_dir() {
+        Ok(dir) => { let _ = fs::create_dir_all(&dir); dir.join("hotkey.txt") }
+        Err(_) => std::env::temp_dir().join("affinity-plugin-manager-hotkey.txt"),
+    }
+}
 
 #[tauri::command]
-fn hotkey_set(enabled: bool) -> bool { hotkey::set_enabled(enabled) }
+fn hotkey_set(app: tauri::AppHandle, enabled: bool) -> bool {
+    let ok = hotkey::set_enabled(enabled);
+    let p = hotkey_cfg_path(&app);
+    if let Err(e) = fs::write(&p, if enabled { "1" } else { "0" }) {
+        eprintln!("[cfg] hotkey_set FAIL {}: {}", p.display(), e);
+    }
+    ok
+}
+
+fn hint_payload() -> serde_json::Value {
+    let (ctx, items) = hint::get();
+    serde_json::json!({ "ctx": ctx, "items": items })
+}
+
+/// 面板（以及收起态）把「现在能按什么键」推给提示条窗口。
+#[tauri::command]
+fn hint_set(app: tauri::AppHandle, ctx: String, items: Vec<String>) {
+    hint::set(ctx, items);
+    if let Some(w) = app.get_webview_window("hint") {
+        let _ = w.emit("hint-changed", hint_payload());
+    }
+}
+
+#[tauri::command]
+fn hint_get() -> serde_json::Value { hint_payload() }
 
 #[tauri::command]
 fn daemon_status() -> serde_json::Value {
@@ -2209,7 +2356,9 @@ fn main() {
             }
 
             eprintln!("[setup] tray done");
-            hotkey::start(app.handle().clone());
+            // 默认开（用户要的是打开软件就能看到快捷键提示）；设置页可关，状态写配置文件，重启记住。
+            let hk_on = fs::read_to_string(hotkey_cfg_path(app.handle())).map(|s| s.trim() != "0").unwrap_or(true);
+            hotkey::start(app.handle().clone(), hk_on);
             let st = app.state::<Backend>();
             let r = spawn_backend(&st);
             eprintln!("[setup] spawn result: {:?}", r);
@@ -2227,6 +2376,7 @@ fn main() {
             ps_bridge_status, install_ps_bridge, open_ps_plugins_dir,
             load_ui_position, save_ui_position,
             autostart_get, autostart_set, autoexit_get, autoexit_set, hotkey_state, hotkey_set,
+            hint_set, hint_get,
             hosthook_get, hosthook_set,
             login_get, login_set, install_self, install_state,
             daemon_status, daemon_connect

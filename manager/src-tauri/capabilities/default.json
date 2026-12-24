@@ -3,7 +3,8 @@
   "identifier": "default",
   "description": "M2 骨架默认权限",
   "windows": [
-    "main"
+    "main",
+    "hint"
   ],
   "permissions": [
     "core:default",

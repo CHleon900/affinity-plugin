@@ -24,6 +24,23 @@
         "shadow": false,
         "center": false,
         "visible": false
+      },
+      {
+        "label": "hint",
+        "title": "Affinity 快捷键提示",
+        "url": "hint.html",
+        "width": 360,
+        "height": 40,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "center": false,
+        "visible": false,
+        "focus": false,
+        "focusable": false
       }
     ],
     "security": {

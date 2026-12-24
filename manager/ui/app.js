@@ -61,7 +61,7 @@ async function collapse() {
     document.body.classList.add('collapsed');
     document.body.classList.remove('expanded');
     panel.hidden = true;
-    setHint('', []);
+    hintIdle();
     await win.setSize(ls(40, 40));
     if (collapsedPos) await win.setPosition(ps(collapsedPos.x, collapsedPos.y));
   } catch (e) {
@@ -111,8 +111,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (!document.querySelector('.tab.active[data-tab="fx"]')) return;
   if (typing) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    fxMove(e.key === 'ArrowDown' ? 1 : -1);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    // 两列样本卡：上下跳一行（±2），左右跳一格（±1）
+    const step = e.key === 'ArrowDown' ? 2 : e.key === 'ArrowUp' ? -2 : e.key === 'ArrowRight' ? 1 : -1;
+    fxMove(step, e.key === 'ArrowDown' || e.key === 'ArrowUp' ? 2 : 1);
     e.preventDefault();
   } else if (e.key === ' ') {
     fxOpenSelected();
@@ -150,6 +152,8 @@ document.querySelectorAll('.tab[data-tab]').forEach((btn) => {
     document.querySelectorAll('.pane').forEach((p) => {
       p.classList.toggle('active', p.dataset.pane === btn.dataset.tab);
     });
+    const fxst = $('fxStatus');
+    if (fxst) { fxst.className = 'fx-status'; fxst.textContent = ''; }
     if (btn.dataset.tab === 'fx') loadFx();
     hintIdle();
   });
@@ -242,40 +246,50 @@ function renderPlugins(data) {
   list.textContent = '';
   const items = (data && data.items) || [];
   currentItems = items;
-  // 右上不再写「3 / 3」这种要解释的计数：每行右侧的状态点已经说明启用与否。
   $('pluginCount').textContent = '';
   if (!items.length) { list.appendChild(el('div', 'dim', '没有插件')); return; }
   for (const it of items) {
-    const row = el('div', 'item-row');
-    const card = el('button', 'item');
-    card.type = 'button';
-    card.classList.toggle('is-off', it.available === false || !it.enabled);
-    const ic = el('span', 'item-ic');
+    // 一块「模块牌」：左边大图标 + 名称/类型，右边是真正的开关；点牌面看详情。
+    const plate = el('div', 'plate');
+    plate.classList.toggle('is-off', it.available === false || !it.enabled);
+    const main = el('button', 'plate-main');
+    main.type = 'button';
+    const ic = el('span', 'plate-ic');
     ic.innerHTML = iconFor(it);
-    card.appendChild(ic);
-    card.appendChild(el('span', 'name', it.name || it.id || '?'));
-    const stCls = it.available === false ? 'off' : (it.enabled ? 'live' : 'idle');
-    const stTxt = it.available === false ? '未就绪' : (it.enabled ? '已启用' : '未启用');
-    const st = el('span', 'state ' + stCls);
-    st.setAttribute('aria-label', stTxt);
-    st.title = stTxt;
-    card.appendChild(st);
-    const action = it.available === false ? '未就绪' : (it.enabled ? '点击停用' : '点击启用');
-    card.title = [it.name || '', it.about || '', stTxt, action, it.version ? 'v' + it.version : ''].filter(Boolean).join(' · ');
-    if (it.available === false) card.disabled = true;
-    else {
-      card.setAttribute('aria-pressed', it.enabled ? 'true' : 'false');
-      card.addEventListener('click', () => togglePlugin(it));
+    main.appendChild(ic);
+    const txt = el('span', 'plate-txt');
+    txt.appendChild(el('span', 'plate-name', it.name || it.id || '?'));
+    const sub = [KIND_NAMES[it.kind] || '', it.version ? 'v' + it.version : ''].filter(Boolean).join(' ');
+    if (sub) txt.appendChild(el('span', 'plate-sub', sub));
+    main.appendChild(txt);
+    main.title = [it.name || '', it.about || ''].filter(Boolean).join(' · ');
+    main.setAttribute('aria-label', '打开 ' + (it.name || it.id || '') + ' 详情');
+    main.addEventListener('click', () => openDetail(it));
+    plate.appendChild(main);
+    if (it.available === false) {
+      plate.appendChild(el('span', 'plate-state', '未就绪'));
+    } else {
+      const sw = el('button', 'switch');
+      sw.type = 'button';
+      sw.classList.toggle('on', !!it.enabled);
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', it.enabled ? 'true' : 'false');
+      sw.setAttribute('aria-label', (it.enabled ? '停用 ' : '启用 ') + (it.name || it.id || ''));
+      sw.title = it.enabled ? '停用' : '启用';
+      sw.addEventListener('click', (ev) => { ev.stopPropagation(); togglePlugin(it); });
+      plate.appendChild(sw);
     }
-    const open = el('button', 'item-open', '›');
-    open.type = 'button';
-    open.title = '参数与详情';
-    open.setAttribute('aria-label', '打开 ' + (it.name || it.id || '') + ' 参数');
-    open.addEventListener('click', (ev) => { ev.stopPropagation(); openDetail(it); });
-    row.appendChild(card);
-    row.appendChild(open);
-    list.appendChild(row);
+    list.appendChild(plate);
   }
+  // 虚线空位：点开选包（也能直接把 .affpkg 拖进面板）
+  const add = el('button', 'plate-add');
+  add.type = 'button';
+  add.title = '安装插件包（.affpkg / .zip）';
+  add.setAttribute('aria-label', '安装插件包');
+  add.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+  add.appendChild(el('span', 'plate-add-t', '插件包'));
+  add.addEventListener('click', () => $('installZipBtn').click());
+  list.appendChild(add);
   if (detailId) { const cur = items.find((x) => x.id === detailId); if (cur) renderDetail(cur); else closeDetail(); }
 }
 async function togglePlugin(it) {
@@ -646,9 +660,16 @@ async function loadFx(force) {
   } finally { fxLoading = false; }
 }
 
-function fxGroupCollapsed(cat) { try { return localStorage.getItem('affinity.fxgroup.' + cat) === '1'; } catch (_) { return false; } }
-function setFxGroupCollapsed(cat, v) {
-  try { if (v) localStorage.setItem('affinity.fxgroup.' + cat, '1'); else localStorage.removeItem('affinity.fxgroup.' + cat); } catch (_) {}
+function fxGroupSel() { try { return localStorage.getItem('affinity.fxgroup') || ''; } catch (_) { return ''; } }
+function setFxGroupSel(v) { try { localStorage.setItem('affinity.fxgroup', v); } catch (_) {} }
+
+function fxThumbTag(p) {
+  const thumb = el('img', 'fx-thumb');
+  thumb.alt = '';
+  thumb.decoding = 'async';
+  thumb.addEventListener('error', () => thumb.remove());
+  invoke('preset_thumb', { id: p.id, size: 192 }).then((src) => { if (src) thumb.src = src; }).catch(() => thumb.remove());
+  return thumb;
 }
 
 function renderFx() {
@@ -661,38 +682,50 @@ function renderFx() {
     const cat = FX_GROUP_OLD[it.category] || it.category;
     (byCat[cat] = byCat[cat] || []).push(it);
   }
-  if (fxPresets.length) {
-    const pbox = el('div', 'fx-groupbox fx-presets');
-    const phead = el('button', 'fx-group');
-    phead.type = 'button';
-    phead.setAttribute('aria-expanded', 'true');
-    phead.appendChild(el('span', 'fx-caret'));
-    phead.appendChild(el('span', 'fx-group-name', '预设'));
-    phead.appendChild(el('span', 'fx-group-count', String(fxPresets.length)));
-    const prows = el('div', 'fx-rows');
+  const cats = FX_ORDER.filter((c) => byCat[c] && byCat[c].length)
+    .concat(Object.keys(byCat).filter((c) => !FX_ORDER.includes(c)));
+  const groups = [];
+  if (fxPresets.length) groups.push({ key: '预设', n: fxPresets.length });
+  if (nfFilters.length) groups.push({ key: '活滤镜', n: nfFilters.length });
+  for (const cat of cats) groups.push({ key: cat, n: byCat[cat].length });
+  let sel = fxGroupSel();
+  if (!groups.some((g) => g.key === sel)) sel = groups[0].key;
+
+  // 顶部一组「分组拨片」：只给当前这一组出样本卡，不再把 38 条排成一张长表。
+  const rail = el('div', 'fx-rail');
+  rail.setAttribute('role', 'tablist');
+  for (const g of groups) {
+    const chip = el('button', 'fx-chip');
+    chip.type = 'button';
+    chip.setAttribute('role', 'tab');
+    chip.setAttribute('aria-selected', g.key === sel ? 'true' : 'false');
+    chip.classList.toggle('on', g.key === sel);
+    chip.appendChild(el('span', null, g.key));
+    chip.appendChild(el('span', 'fx-chip-n', String(g.n)));
+    chip.addEventListener('click', () => { setFxGroupSel(g.key); renderFx(); });
+    rail.appendChild(chip);
+  }
+  host.appendChild(rail);
+
+  const grid = el('div', 'fx-grid');
+  grid.setAttribute('role', 'tabpanel');
+  if (sel === '预设') {
     for (const p of fxPresets) {
-      const row = el('button', 'fx-row has-thumb');
-      row.type = 'button';
-      row.dataset.preset = p.id;
-      // 缩略图：后端用内置样张把整串步骤渲染成小图（带缓存），读不到就不占位
-      const thumb = el('img', 'fx-thumb');
-      thumb.alt = '';
-      thumb.decoding = 'async';
-      thumb.addEventListener('error', () => thumb.remove());
-      invoke('preset_thumb', { id: p.id, size: 96 }).then((src) => { if (src) thumb.src = src; }).catch(() => thumb.remove());
-      row.appendChild(thumb);
-      row.appendChild(el('span', 'fx-name', p.name));
+      const tile = el('button', 'fx-tile has-thumb');
+      tile.type = 'button';
+      tile.dataset.preset = p.id;
+      tile.appendChild(fxThumbTag(p));
+      tile.appendChild(el('span', 'fx-tile-t', p.name));
       const stepsTxt = (p.steps || []).map(fxLabel).join(' › ');
-      // 单步预设的步骤名常和预设名同义（磨砂玻璃 → 磨砂玻璃），重复显示没意义
-      row.appendChild(el('span', 'fx-en', stepsTxt === p.name ? '' : stepsTxt));
-      row.title = p.name + ' · ' + (p.note || '') + '\n来源：' + (p.source || '')
+      if (stepsTxt && stepsTxt !== p.name) tile.appendChild(el('span', 'fx-tile-e', stepsTxt));
+      tile.title = p.name + ' · ' + (p.note || '') + '\n来源：' + (p.source || '')
         + (p.builtin === false ? '\n（自己存的预设，点 × 可删）' : '');
-      row.addEventListener('click', () => fxpOpen({
+      tile.addEventListener('click', () => fxpOpen({
         preset: p.id, name: p.id, label: p.name, steps: p.steps || [],
         params: p.params || [], scaled: p.scaled, builtin: p.builtin,
       }));
       if (p.builtin === false) {
-        const del = el('span', 'fx-del', '×');
+        const del = el('span', 'fx-tile-x', '×');
         del.title = '删掉这条预设';
         del.addEventListener('click', async (ev) => {
           ev.stopPropagation();
@@ -709,87 +742,34 @@ function renderFx() {
             st.textContent = '删不掉：' + shortErr(e);
           }
         });
-        row.appendChild(del);
+        tile.appendChild(del);
       }
-      prows.appendChild(row);
+      grid.appendChild(tile);
     }
-    phead.addEventListener('click', () => {
-      const next = !prows.hidden;
-      prows.hidden = next;
-      phead.setAttribute('aria-expanded', String(!next));
-    });
-    pbox.appendChild(phead);
-    pbox.appendChild(prows);
-    host.appendChild(pbox);
-  }
-  if (nfFilters.length) {
-    const ncat = "活滤镜";
-    const ncollapsed = fxGroupCollapsed(ncat);
-    const nbox = el("div", "fx-groupbox fx-native");
-    const nhead = el("button", "fx-group");
-    nhead.type = "button";
-    nhead.setAttribute("aria-expanded", String(!ncollapsed));
-    nhead.title = "Affinity 自己算的原生活滤镜：挂上之后在宿主里可以继续拖参数";
-    nhead.appendChild(el("span", "fx-caret"));
-    nhead.appendChild(el("span", "fx-group-name", ncat));
-    nhead.appendChild(el("span", "fx-group-count", String(nfFilters.length)));
-    const nrows = el("div", "fx-rows");
-    nrows.hidden = ncollapsed;
+  } else if (sel === '活滤镜') {
     for (const f of nfFilters) {
-      const row = el("button", "fx-row");
-      row.type = "button";
-      row.dataset.native = f.key;
-      row.appendChild(el("span", "fx-name", f.name));
-      row.appendChild(el("span", "fx-en", f.group || f.key));
-      row.title = f.name + "（" + f.key + "）· 原生滤镜，画面由 Affinity 实时算，参数可调";
-      row.addEventListener("click", () => nxpOpen(f));
-      nrows.appendChild(row);
+      const tile = el('button', 'fx-tile');
+      tile.type = 'button';
+      tile.dataset.native = f.key;
+      tile.appendChild(el('span', 'fx-tile-t', f.name));
+      if (f.group || f.key) tile.appendChild(el('span', 'fx-tile-e', f.group || f.key));
+      tile.title = f.name + '（' + f.key + '）· 原生滤镜，画面由 Affinity 实时算，参数可调';
+      tile.addEventListener('click', () => nxpOpen(f));
+      grid.appendChild(tile);
     }
-    nhead.addEventListener("click", () => {
-      const next = !nrows.hidden;
-      nrows.hidden = next;
-      nhead.setAttribute("aria-expanded", String(!next));
-      setFxGroupCollapsed(ncat, next);
-    });
-    nbox.appendChild(nhead);
-    nbox.appendChild(nrows);
-    host.appendChild(nbox);
-  }
-  const cats = FX_ORDER.filter((c) => byCat[c] && byCat[c].length)
-    .concat(Object.keys(byCat).filter((c) => !FX_ORDER.includes(c)));
-  for (const cat of cats) {
-    const collapsed = fxGroupCollapsed(cat);
-    const box = el('div', 'fx-groupbox');
-    const head = el('button', 'fx-group');
-    head.type = 'button';
-    head.setAttribute('aria-expanded', String(!collapsed));
-    head.title = collapsed ? '展开「' + cat + '」' : '收起「' + cat + '」';
-    head.appendChild(el('span', 'fx-caret'));
-    head.appendChild(el('span', 'fx-group-name', cat));
-    head.appendChild(el('span', 'fx-group-count', String(byCat[cat].length)));
-    const rows = el('div', 'fx-rows');
-    rows.hidden = collapsed;
-    for (const it of byCat[cat]) {
-      const row = el('button', 'fx-row');
-      row.type = 'button';
-      row.dataset.fx = it.name;
-      row.appendChild(el('span', 'fx-name', fxLabel(it.name)));
-      row.appendChild(el('span', 'fx-en', it.name));
-      row.title = fxLabel(it.name) + '（' + it.name + '）· 点击先看预览，确认后再落层';
-      row.addEventListener('click', () => fxpOpen(it));
-      rows.appendChild(row);
+  } else {
+    for (const it of byCat[sel]) {
+      const tile = el('button', 'fx-tile');
+      tile.type = 'button';
+      tile.dataset.fx = it.name;
+      tile.appendChild(el('span', 'fx-tile-t', fxLabel(it.name)));
+      tile.appendChild(el('span', 'fx-tile-e', it.name));
+      tile.title = fxLabel(it.name) + '（' + it.name + '）· 点击先看预览，确认后再落层';
+      tile.addEventListener('click', () => fxpOpen(it));
+      grid.appendChild(tile);
     }
-    head.addEventListener('click', () => {
-      const next = !rows.hidden;
-      rows.hidden = next;
-      head.setAttribute('aria-expanded', String(!next));
-      head.title = next ? '展开「' + cat + '」' : '收起「' + cat + '」';
-      setFxGroupCollapsed(cat, next);
-    });
-    box.appendChild(head);
-    box.appendChild(rows);
-    host.appendChild(box);
   }
+  host.appendChild(grid);
 }
 
 /* ---------- 两段式：点一行 = 先出预览（不碰文档），调好它自己的参数点「应用」才落层 ---------- */
@@ -904,8 +884,10 @@ function fxpParamRow(key, v, rng, onChange) {
     onChange(nv);
     fxpSchedule(160);
   };
-  inp.addEventListener("input", () => push(inp.value, "range"));
-  num.addEventListener("input", () => push(num.value, "num"));
+  const paint = () => { const sp = inp.max - inp.min; const pct = sp > 0 ? ((Number(inp.value) - inp.min) / sp) * 100 : 0; inp.style.setProperty("--p", pct.toFixed(1) + "%"); };
+  inp.addEventListener("input", () => { push(inp.value, "range"); paint(); });
+  num.addEventListener("input", () => { push(num.value, "num"); paint(); });
+  paint();
   row.appendChild(num);
   row.appendChild(inp);
   return row;
@@ -956,12 +938,15 @@ function fxpBuildParams(it) {
     inp.value = String(p.default);
     inp.dataset.key = p.key;
     if (p.desc) name.title = p.desc;
+    const paintN = () => { const sp = p.max - p.min; const pct = sp > 0 ? ((Number(inp.value) - p.min) / sp) * 100 : 0; inp.style.setProperty("--p", pct.toFixed(1) + "%"); };
     inp.addEventListener("input", () => {
       const v = Number(inp.value);
       fxp.vals[p.key] = v;
       val.textContent = fxpFmt(v, p.step);
+      paintN();
       fxpSchedule(140);
     });
+    paintN();
     row.appendChild(name);
     row.appendChild(val);
     row.appendChild(inp);
@@ -1370,31 +1355,44 @@ function setHint(ctx, items) {
     const label = i < 0 ? "" : it.slice(i + 1);
     return '<span class="hint-k">' + key + "</span>" + (label ? '<span class="hint-l">' + label + "</span>" : "");
   }).join("");
+  // 同一条提示也推给 Affinity 内部下方的提示条窗口
+  try { invoke("hint_set", { ctx: ctx || "", items: items || [] }).catch(() => {}); } catch (_) {}
 }
 function activeTab() {
   const b = document.querySelector(".tab.active[data-tab]");
   return b ? b.dataset.tab : "plugins";
 }
 function hintIdle() {
-  if (!expanded) { setHint("", []); return; }
+  if (!expanded) {
+    if (settingsState.hotkey) setHint("Affinity 插件", ["Ctrl+Alt+P=打开面板"]);
+    else setHint("", []);
+    return;
+  }
   const t = activeTab();
-  if (t === "fx") setHint("滤镜库", ["↑↓=选滤镜", "空格=预览"]);
+  if (t === "fx") setHint("滤镜库", ["←→↑↓=选滤镜", "空格=预览"]);
   else if (t === "settings") setHint("设置", ["1/2/3=切页签", "Esc=收起"]);
   else setHint("插件", ["1/2/3=切页签", "Esc=收起"]);
 }
 
 function fxRowsVisible() {
-  return Array.prototype.slice.call(document.querySelectorAll(".fx-row"))
+  return Array.prototype.slice.call(document.querySelectorAll("#fxList .fx-tile"))
     .filter((r) => r.offsetParent !== null);
 }
-function fxMove(dir) {
+function fxMove(dir, cols) {
   const rows = fxRowsVisible();
   if (!rows.length) return;
+  const c = cols || 1;
   let i = rows.findIndex((r) => r.classList.contains("sel"));
-  i = i < 0 ? (dir > 0 ? 0 : rows.length - 1) : Math.min(Math.max(i + dir, 0), rows.length - 1);
+  let j;
+  if (i < 0) j = dir > 0 ? 0 : rows.length - 1;
+  else {
+    j = i + dir;
+    if (c > 1 && Math.abs(dir) < c && Math.floor(i / c) !== Math.floor(j / c)) j = i;
+    j = Math.min(Math.max(j, 0), rows.length - 1);
+  }
   rows.forEach((r) => r.classList.remove("sel"));
-  rows[i].classList.add("sel");
-  try { rows[i].scrollIntoView({ block: "nearest" }); } catch (_) {}
+  rows[j].classList.add("sel");
+  try { rows[j].scrollIntoView({ block: "nearest" }); } catch (_) {}
 }
 function fxOpenSelected() {
   const rows = fxRowsVisible();
@@ -1409,20 +1407,15 @@ function getPref(k, dflt) { try { const v = localStorage.getItem(SET_PREFIX + k)
 function setPref(k, v) { try { localStorage.setItem(SET_PREFIX + k, JSON.stringify(v)); } catch (_) {} }
 
 const settingsState = { hotkey: false, hosthook: false, autoexit: true, installed: false };
-const SETTING_GROUPS = [
-  { name: '窗口', rows: [
-    { key: 'hotkey', name: '呼出面板', keys: ['Ctrl', 'Alt', 'P'] },
-  ]},
-  { name: '位置', rows: [
-    { key: 'install', name: '本机安装', action: 'install' },
-  ]},
-  { name: '随 Affinity', rows: [
-    { key: 'hosthook', name: '启动时打开' },
-    { key: 'autoexit', name: '退出后关闭' },
-  ]},
-];
+function setSwitch(key, name) {
+  const sw = el('button', 'switch');
+  sw.type = 'button'; sw.dataset.key = key;
+  sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', name);
+  sw.addEventListener('click', () => toggleSetting(key));
+  return sw;
+}
 function paintSettings() {
-  for (const sw of document.querySelectorAll('.set-row .switch')) {
+  for (const sw of document.querySelectorAll('#settingsList .switch')) {
     if (!(sw.dataset.key in settingsState)) continue;
     const on = !!settingsState[sw.dataset.key];
     sw.classList.toggle('on', on);
@@ -1445,56 +1438,56 @@ async function toggleSetting(key) {
     else if (key === 'autoexit') { settingsState.autoexit = !!(await invoke('autoexit_set', { enabled: next })); }
   } catch (e) { console.error('setting ' + key + ' failed', e); }
   paintSettings();
+  if (key === 'hotkey') hintIdle();
 }
 function buildSettings() {
   const host = $('settingsList'); host.textContent = '';
-  let n = 0;
-  for (const g of SETTING_GROUPS) {
-    host.appendChild(el('div', 'set-group', g.name));
-    for (const row of g.rows) {
-      n++;
-      const r = el('div', 'set-row');
-      const txt = el('div', 'set-txt');
-      txt.appendChild(el('div', 'set-name', row.name));
-      if (row.keys) {
-        const ks = el('div', 'set-keys');
-        for (const k of row.keys) ks.appendChild(el('kbd', null, k));
-        txt.appendChild(ks);
-      }
-      r.appendChild(txt);
-      if (row.action) {
-        if (row.key === 'install' && settingsState.installed) {
-          const chip = el('span', 'set-chip');
-          chip.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>已在本机';
-          r.appendChild(chip);
-        } else {
-        const b = el('button', 'set-btn', '装到本机');
-        b.type = 'button';
-        b.dataset.key = row.key;
-        b.title = '%LOCALAPPDATA%\\AffinityPlugin';
-        b.addEventListener('click', async () => {
-          const before = b.textContent;
-          b.textContent = '安装中…';
-          try {
-            if (row.action === 'install') {
-              const p = await invoke('install_self');
-              settingsState.installed = true;
-              buildSettings();
-              console.error('installed to ' + p);
-            }
-          } catch (e) { b.textContent = before; b.title = String(e); console.error('action ' + row.action, e); }
-        });
-        r.appendChild(b);
-        }
-      } else {
-        const sw = el('button', 'switch'); sw.type = 'button'; sw.dataset.key = row.key;
-        sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', row.name);
-        sw.addEventListener('click', () => toggleSetting(row.key));
-        r.appendChild(sw);
-      }
-      host.appendChild(r);
-    }
+  // 1 · 呼出面板：键帽是主角的一张卡
+  const hot = el('div', 'set-card');
+  hot.appendChild(el('div', 'set-cap', '窗口'));
+  const hh = el('div', 'set-head');
+  hh.appendChild(el('span', 'set-name', '呼出面板'));
+  hh.appendChild(setSwitch('hotkey', '呼出面板'));
+  hot.appendChild(hh);
+  const keys = el('div', 'set-hot-keys');
+  ['Ctrl', 'Alt', 'P'].forEach((k, i) => { if (i) keys.appendChild(el('i', null, '+')); keys.appendChild(el('kbd', null, k)); });
+  hot.appendChild(keys);
+  host.appendChild(hot);
+  // 2 · 本机安装
+  const inst = el('div', 'set-card');
+  inst.appendChild(el('div', 'set-cap', '位置'));
+  const ih = el('div', 'set-head');
+  ih.appendChild(el('span', 'set-name', '本机安装'));
+  if (settingsState.installed) {
+    const chip = el('span', 'set-chip');
+    chip.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>已在本机';
+    ih.appendChild(chip);
+  } else {
+    const b = el('button', 'set-btn', '装到本机');
+    b.type = 'button';
+    b.title = '%LOCALAPPDATA%\\AffinityPlugin';
+    b.addEventListener('click', async () => {
+      const before = b.textContent; b.textContent = '安装中…';
+      try { await invoke('install_self'); settingsState.installed = true; buildSettings(); }
+      catch (e) { b.textContent = before; b.title = String(e); console.error('install_self', e); }
+    });
+    ih.appendChild(b);
   }
+  inst.appendChild(ih);
+  host.appendChild(inst);
+  // 3 · 随 Affinity：一对开关并在一张卡里
+  const pair = el('div', 'set-card');
+  pair.appendChild(el('div', 'set-cap', '随 Affinity'));
+  const cells = el('div', 'set-pair');
+  ['hosthook', 'autoexit'].forEach((key) => {
+    const cell = el('div', 'set-cell');
+    const name = key === 'hosthook' ? '启动时打开' : '退出后关闭';
+    cell.appendChild(el('span', 'set-name', name));
+    cell.appendChild(setSwitch(key, name));
+    cells.appendChild(cell);
+  });
+  pair.appendChild(cells);
+  host.appendChild(pair);
   $('settingsMeta').textContent = '';
   paintSettings();
 }
@@ -1506,6 +1499,7 @@ async function initSettings() {
   try { settingsState.autoexit = !!(await invoke('autoexit_get')); } catch (_) {}
   try { settingsState.hotkey = !!(await invoke('hotkey_state')); } catch (_) {}
   paintSettings();
+  hintIdle();
 }
 buildSettings();
 initInstallState().finally(() => buildSettings());
