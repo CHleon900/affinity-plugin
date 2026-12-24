@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 param([string]$Target = "$env:LOCALAPPDATA\AffinityPlugin")
 $ErrorActionPreference = "Continue"
 

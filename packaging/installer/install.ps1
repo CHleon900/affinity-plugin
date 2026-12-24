@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 # Affinity 插件安装器（免管理员，装到当前用户）
 # 用法：powershell -ExecutionPolicy Bypass -File install.ps1 [-Target <安装目录>] [-NoStart]
 param(

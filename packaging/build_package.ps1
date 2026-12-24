@@ -1,4 +1,4 @@
-# build_package.ps1 - assemble the distributable folder (payload + scripts + README)
+﻿# build_package.ps1 - assemble the distributable folder (payload + scripts + README)
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $out  = Join-Path $repo "packaging\out\AffinityPlugin-Setup"
