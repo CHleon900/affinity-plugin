@@ -25,7 +25,8 @@ PS 风格滤镜库（38 个滤镜）是闭源组件，不包含在这个公开�
 ## 校验
 
 ```
-SHA256  <zip>
+AffinityPlugin-Setup-public.zip  63,721,205 bytes
+SHA256  5057543D5177388FDF7991CAEFCF5335E5EA10D2650A7886DF5F1C7E4A7FA58C
 ```
 
 ## 已知限制
