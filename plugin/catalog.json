@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "updated": "2026-12-15",
+  "plugins": [
+    {
+      "id": "fx.filters",
+      "name": "滤镜特效",
+      "version": "0.1.0",
+      "kind": "filter",
+      "about": "把一格 27 个风格滤镜接到 Affinity：当前选中像素图层 → 处理 → 新图层",
+      "params": [
+        {
+          "key": "filter",
+          "label": "滤镜",
+          "type": "combo",
+          "items": [
+            "photocopy",
+            "neon",
+            "watercolor",
+            "flat",
+            "risograph",
+            "chrome",
+            "stamp",
+            "charcoal"
+          ],
+          "def": "photocopy"
+        },
+        {
+          "key": "intensity",
+          "label": "强度 %",
+          "type": "number",
+          "def": 60,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "scale",
+          "label": "尺度",
+          "type": "combo",
+          "items": [
+            "down",
+            "none"
+          ],
+          "def": "down"
+        }
+      ]
+    },
+    {
+      "id": "cutout.auto",
+      "name": "抠图·整图",
+      "version": "0.1.0",
+      "kind": "cutout",
+      "about": "整图抠图：u2netp 快档 / birefnet-lite 默认 / birefnet-general 高质量",
+      "params": [
+        {
+          "key": "model",
+          "label": "模型",
+          "type": "combo",
+          "items": [
+            "auto",
+            "u2netp",
+            "birefnet-general-lite",
+            "birefnet-general"
+          ],
+          "def": "auto"
+        },
+        {
+          "key": "alpha",
+          "label": "边缘",
+          "type": "combo",
+          "items": [
+            "decontaminate",
+            "straight",
+            "mask"
+          ],
+          "def": "decontaminate"
+        }
+      ]
+    },
+    {
+      "id": "cutout.select",
+      "name": "抠图·点选",
+      "version": "0.0.0",
+      "kind": "cutout-select",
+      "available": false,
+      "about": "PS 式点哪抠哪（SAM2+BiRefNet 柔边），M3 实现",
+      "params": []
+    },
+    {
+      "id": "hint.shortcuts",
+      "name": "快捷键提示",
+      "version": "0.0.0",
+      "kind": "hint",
+      "available": false,
+      "about": "CAD 式实时快捷键提示，需要外部辅助进程，M3 实现",
+      "params": []
+    }
+  ]
+}

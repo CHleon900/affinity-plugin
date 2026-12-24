@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#8f8f8f;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;padding:28px;display:flex;gap:26px;align-items:flex-start;flex-wrap:wrap}
+.win{background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.12);overflow:hidden}
+.hd{display:flex;align-items:center;gap:7px;padding:14px 16px 10px}
+.dot{width:11px;height:11px;border-radius:50%}.r{background:#FF5F57}.y{background:#FEBC2E}.g{background:#28C840}
+.ttl{margin-left:auto;font-size:15px;font-weight:700;display:flex;align-items:baseline;gap:9px}
+.tag{font-size:11.5px;font-weight:400;color:#999}
+.x{width:20px;height:20px;border-radius:50%;background:#F0F0F0;color:#888;display:flex;align-items:center;justify-content:center;font-size:11px;margin-left:4px}
+.colwrap{padding-bottom:24px}
+.cap{display:block;margin-top:10px;font-size:12.5px;color:#fff;letter-spacing:.4px}
+/* 二级面板 */
+.p2{width:760px}
+.bar{display:flex;gap:6px;padding:0 16px 10px;flex-wrap:wrap}
+.chip{font-size:11.5px;padding:5px 11px;border-radius:12px;background:#F4F4F4;color:#555}
+.chip.on{background:#DCF3C6;color:#2C6B18;font-weight:700}
+.pv{margin:0 16px;height:210px;border-radius:12px;background:linear-gradient(135deg,#e9e5dd,#cfc7b8);display:flex;align-items:center;justify-content:center;color:#7b7466;font-size:12.5px;position:relative;overflow:hidden}
+.pv .badge{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;padding:3px 8px;border-radius:8px}
+.grp{padding:12px 16px 0}
+.lbl{font-size:11.5px;color:#8a8a8a;margin-bottom:6px}
+.rng{height:6px;border-radius:3px;background:#EDEDED;position:relative}.rng i{position:absolute;left:0;top:0;bottom:0;width:60%;border-radius:3px;background:#9BDB6A}.rng b{position:absolute;left:60%;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.num{font-size:12px;color:#333;float:right;margin-top:-18px}
+.ft{display:flex;align-items:center;gap:8px;padding:16px}
+.st{font-size:11.5px;color:#9a9a9a;margin-right:auto}
+.btn{height:32px;padding:0 18px;border-radius:16px;font-size:12.5px;font-weight:700;display:flex;align-items:center}
+.btn.pri{background:#2CE532;color:#0B1A0C}.btn.gh{background:#F1F1F1;color:#666}
+/* 管理视图 */
+.mg{width:430px}
+.stat{display:flex;align-items:center;gap:7px;margin:0 16px 8px;padding:9px 11px;border-radius:11px;background:#F5FAF0;font-size:11.5px;color:#3C6B24}
+.i{width:7px;height:7px;border-radius:50%;background:#2CE532}
+.rows{padding:2px 10px 0}
+.row{display:flex;align-items:center;gap:12px;padding:11px 8px;border-radius:12px}
+.row:hover{background:#F6F6F6}
+.ico{width:44px;height:44px;border-radius:12px;background:#C9F0A0;color:#17300A;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:0 0 auto}
+.nt{flex:1;min-width:0}.nm{font-size:13.5px;font-weight:700;color:#111}.sub{font-size:11px;color:#999;margin-top:2px}
+.sw{width:40px;height:22px;border-radius:11px;background:#2FCB3B;position:relative;flex:0 0 auto}.sw i{position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.off{background:#DFDFDF}.sw.off i{right:auto;left:2px}
+.mft{display:flex;gap:8px;padding:14px 16px 16px;border-top:1px solid #F1F1F1;margin-top:8px}
+.mft .btn{flex:1;justify-content:center;background:#F5F5F5;color:#444}
+</style></head><body><div class="colwrap"><div class="win p2"><div class="hd"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><div class="ttl">滤镜特效<span class="tag">轻应用</span></div><div class="x">✕</div></div><div class="bar"><span class="chip on">全部 27</span><span class="chip">素描 12</span><span class="chip">半调 5</span><span class="chip">水彩/湿笔 3</span><span class="chip">发光/霓虹 4</span><span class="chip">质感 3</span></div><div class="pv"><span class="badge">画布选区预览 · 4184×2779 · 本地 0.4s</span>（选中图层 / 现成效果预览）</div><div class="grp"><div class="lbl">效果 <b style="color:#111">素描 · photocopy</b></div></div><div class="grp"><div class="lbl">强度<span class="num">60</span></div><div class="rng"><i></i><b></b></div></div><div class="ft"><span class="st">后端 127.0.0.1:8799 正常 · 输出：新建图层「fx:photocopy」</span><span class="btn gh">取消</span><span class="btn pri">应用回画布</span></div></div><span class="cap">② 打开插件后的正式面板（每个插件自己的参数窗，不复用模态弹窗）</span></div><div class="colwrap"><div class="win mg"><div class="hd"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><div class="ttl">插件管理<span class="tag">轻应用</span></div><div class="x">✕</div></div><div class="stat"><i class="i"></i>后端运行中 · v1.0.0 · Affinity 已连接</div><div class="rows"><div class="row"><div class="ico">A</div><div class="nt"><div class="nm">滤镜特效</div><div class="sub">fx.filters v0.1.0</div></div><div class="sw "><i></i></div></div><div class="row"><div class="ico">抠</div><div class="nt"><div class="nm">智能抠图</div><div class="sub">cutout.auto v0.1.0</div></div><div class="sw "><i></i></div></div><div class="row"><div class="ico">快</div><div class="nt"><div class="nm">快捷键提示</div><div class="sub">hint.shortcuts v0.1.0</div></div><div class="sw off"><i></i></div></div></div><div class="mft"><span class="btn">打开插件目录</span><span class="btn">安装 .zip</span><span class="btn">刷新</span></div></div><span class="cap">③ 管理面板（开关即时生效 / 插件目录里放进来就出现）</span></div></body></html>

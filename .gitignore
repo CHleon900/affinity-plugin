@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 构建产物（重建脚本：packaging/build_runtime.ps1、build_package.ps1）
+build/pi-dist/
+build/pi-work/
+build/pipl.res
+build/*.pdb
+dist/
+out/
+_work/
+packaging/out/
+manager/src-tauri/target/
+manager/src-tauri/gen/
+
+# 运行期数据
+cache/
+logs/
+tmp/
+manager/.w2/
+.w2/
+*.affplugin-bak
+*.log
+config/endpoint.json
+config/presets_user.json
+plugin/config/plugins.json
+
+# 闭源滤镜包不进仓（源码在 affinity-plugin-closed，产物随安装包分发）
+plugins/fx.gallery/
+*.affpkg
+
+# 本机实测资产
+tests/out/
+*.afphoto
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini

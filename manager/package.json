@@ -1,0 +1,16 @@
+{
+  "name": "affinity-plugin-manager",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Affinity 插件管理器（Tauri 2 骨架 · M2 最小验证）",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

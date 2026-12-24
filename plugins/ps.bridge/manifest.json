@@ -1,0 +1,10 @@
+{
+  "id": "ps.bridge",
+  "name": "Photoshop 桥",
+  "version": "0.1.0",
+  "kind": "bridge",
+  "about": "Affinity 原生 Photoshop 插件入口：.8bf 装进 Affinity Plugins → 像素 ▸ 滤镜 ▸ 插件 ▸ AffinityPlugin ▸ AffinityBridge（反色）",
+  "params": [],
+  "order": 50,
+  "available": true
+}

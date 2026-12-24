@@ -1,0 +1,45 @@
+{
+  "id": "fx.filters",
+  "name": "滤镜特效",
+  "version": "0.1.0",
+  "kind": "filter",
+  "about": "把一格 27 个风格滤镜接到 Affinity：当前选中像素图层 → 处理 → 新图层",
+  "params": [
+    {
+      "key": "filter",
+      "label": "滤镜",
+      "type": "combo",
+      "items": [
+        "photocopy",
+        "neon",
+        "watercolor",
+        "flat",
+        "risograph",
+        "chrome",
+        "stamp",
+        "charcoal"
+      ],
+      "def": "photocopy"
+    },
+    {
+      "key": "intensity",
+      "label": "强度 %",
+      "type": "number",
+      "def": 60,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "scale",
+      "label": "尺度",
+      "type": "combo",
+      "items": [
+        "down",
+        "none"
+      ],
+      "def": "down"
+    }
+  ],
+  "order": 10,
+  "available": true
+}

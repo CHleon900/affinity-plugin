@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Affinity 插件</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="collapsed">
+  <div id="orb" title="Affinity 插件 · 单击打开" role="button" aria-label="打开 Affinity 插件面板">
+    <svg class="orb-dial" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="19" fill="none" stroke="#C2662F" stroke-opacity=".38" stroke-width="1" stroke-dasharray="1 3.2"/>
+      <circle cx="20" cy="20" r="16.6" fill="none" stroke="#C2662F" stroke-opacity=".16" stroke-width="1"/>
+    </svg>
+    <div class="orb-core">
+      <svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="2" y="4" width="14" height="2.2" fill="#F5EDDC"/>
+        <rect x="2" y="8" width="14" height="2.2" fill="#F5EDDC"/>
+        <rect x="2" y="12" width="8" height="2.2" fill="#F5EDDC"/>
+        <circle cx="13" cy="13.1" r="1.1" fill="#C2662F"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="panel" hidden>
+    <header id="tabs" role="tablist" aria-label="管理器页签">
+      <button class="tab active" data-tab="plugins" role="tab"><span>插件</span></button>
+      <button class="tab" data-tab="fx" role="tab"><span>滤镜库</span></button>
+      <button class="tab" data-tab="settings" role="tab"><span>设置</span></button>
+      <button class="tab menu" id="menuBtn" title="收起" aria-label="收起">⋯</button>
+    </header>
+
+    <main id="view">
+      <section class="pane active" data-pane="plugins">
+        <header class="pane-head">
+          <span class="ph-cn">插件</span>
+          <span id="pluginCount" class="ph-meta"></span>
+          <button id="pluginDirBtn" class="mini" title="打开插件目录" aria-label="打开插件目录">目录</button>
+          <button id="installZipBtn" class="mini" title="安装 .zip 插件包" aria-label="安装 zip 插件包">+zip</button>
+        </header>
+        <div id="pluginList" class="list"><div class="dim">读取 /v1/plugins …</div></div>
+        <div id="pluginDetail" class="detail" hidden></div>
+        <input id="zipFile" type="file" accept=".zip,application/zip" hidden>
+      </section>
+      <section class="pane" data-pane="fx">
+        <header class="pane-head">
+          <span class="ph-cn">滤镜库</span>
+          <span class="ph-meta" id="fxCount"></span>
+          <button id="fxRefreshBtn" class="mini" title="重新读取滤镜目录" aria-label="刷新滤镜目录">刷新</button>
+        </header>
+        <div id="fxList" class="list fx-list"><div class="dim">读取 /v1/fx …</div></div>
+        <div id="fxStatus" class="fx-status">点一个滤镜，直接落到 Affinity 当前文档</div>
+      </section>
+      <section class="pane" data-pane="settings">
+        <header class="pane-head">
+          <span class="ph-cn">设置</span>
+          <span class="ph-meta" id="settingsMeta"></span>
+        </header>
+        <div id="settingsList" class="set-list"></div>
+      </section>
+    </main>
+
+    <div id="band" aria-hidden="true"><i></i><i></i><i></i></div>
+    <footer id="statusline">
+      <span id="dot" class="dot grey"></span>
+      <span id="statusText">连接中…</span>
+      <button id="connectBtn" hidden>连接 Affinity</button>
+      <button id="startBtn" hidden>一键启动</button>
+    </footer>
+  </div>
+
+<script>
+window.__TAURI__ = {
+  core: { invoke: async (cmd, args) => {
+    if (cmd === 'get_fx_catalogue') return { gallery: [
+      {name:'contour',category:'真缺口'},{name:'glow-edges',category:'真缺口'},{name:'glass',category:'真缺口'},{name:'path-blur',category:'真缺口'},
+      {name:'coloredPencil',category:'艺术'},{name:'cutout',category:'艺术'},{name:'dryBrush',category:'艺术'},{name:'filmGrain',category:'艺术'},{name:'fresco',category:'艺术'},{name:'neonGlow',category:'艺术'},{name:'oilPaint',category:'艺术'},{name:'paintDaubs',category:'艺术'},{name:'paletteKnife',category:'艺术'},{name:'plasticWrap',category:'艺术'},{name:'posterEdges',category:'艺术'},{name:'roughPastels',category:'艺术'},{name:'smudgeStick',category:'艺术'},{name:'sponge',category:'艺术'},{name:'underpainting',category:'艺术'},{name:'watercolor',category:'艺术'},{name:'spatter',category:'艺术'},
+      {name:'accentedEdges',category:'笔触'},{name:'angledStrokes',category:'笔触'},{name:'crosshatch',category:'笔触'},{name:'darkStrokes',category:'笔触'},{name:'inkOutlines',category:'笔触'},{name:'sprayedStrokes',category:'笔触'},{name:'sumiE',category:'笔触'},
+      {name:'graphicPen',category:'素描'},{name:'halftonePattern',category:'素描'},
+      {name:'craquelure',category:'纹理'},{name:'mosaicTiles',category:'纹理'},{name:'patchwork',category:'纹理'},{name:'stainedGlass',category:'纹理'},{name:'texturizer',category:'纹理'},
+      {name:'extrude',category:'风格化'},{name:'tiles',category:'风格化'},{name:'wind',category:'风格化'} ] };
+    if (cmd === 'affinity_apply') return { ok: true, width: 256, height: 256, ms: 456 };
+    if (cmd === 'get_plugins') return { items: [], enabled_count: 0 };
+    if (cmd === 'backend_status') return { state: 'green', version: 'uitest', port: 8800 };
+    if (cmd === 'daemon_status') return { alive: true };
+    if (cmd === 'affinity_status') return { mcp: 'up', documents: [{ title: 'uitest', w: 256, h: 256, layers: 25, selection: { w: 10, h: 10 } }] };
+    if (cmd === 'autostart_get') return false;
+    if (cmd === 'hotkey_state') return false;
+    return {};
+  } },
+  window: { getCurrentWindow: () => {
+    const noop = async () => ({ x: 100, y: 100 });
+    const w = { outerPosition: noop, scaleFactor: async () => 1, currentMonitor: async () => null,
+      setSize: noop, setPosition: noop, setFocus: async () => {}, setAlwaysOnTop: async () => {}, startDragging: async () => {},
+      onMoved: () => ({ catch(){} }), onFocusChanged: () => ({ catch(){} }) };
+    return w;
+  } },
+  event: { listen: async () => {} },
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>
