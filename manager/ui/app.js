@@ -618,6 +618,12 @@ const FX_NAMES = {
 const FX_ORDER = ['基础', '艺术', '笔触', '素描', '纹理', '风格化'];
 const FX_GROUP_OLD = { '真缺口': '基础' };   // 旧目录里还写着旧分组名时也归到「基础」，不改后端也能正常显示
 const fxLabel = (n) => FX_NAMES[n] || n;
+// 标题：后端的 label 是英文 key，中文优先；没有中文时退回 label/name
+const fxTitle = (it) => {
+  const zh = FX_NAMES[it.name];
+  if (zh) return zh;
+  return it.label || it.name || "";
+};
 
 async function loadFx(force) {
   if (fxLoading) return;
@@ -975,7 +981,7 @@ function fxpOpen(it) {
   fxpRenderChain();
   fxp.seq++;
   clearTimeout(fxp.timer);
-  $("fxpName").textContent = it.label || fxLabel(it.name);
+  $("fxpName").textContent = fxTitle(it);
   $("fxpMeta").textContent = fxp.preset ? (it.steps || []).map(fxLabel).join(' › ') : "";
   $("fxpImg").removeAttribute("src");
   $("fxpHint").hidden = false;
@@ -994,9 +1000,9 @@ function fxpOpen(it) {
   }
   const saveRow = $("fxpSaveRow");
   if (saveRow) { saveRow.hidden = !!fxp.preset; const nm = $("fxpSaveName"); if (nm) nm.value = ""; }
-  setHint(it.label || fxLabel(it.name), fxp.preset
-    ? ["滑杆=改参数", "回车=应用", "Esc=取消"]
-    : ["滑杆=调参", "可存为预设", "回车=应用"]);
+  setHint(fxTitle(it), fxp.preset
+    ? ["滑杆=改参数", "回车=应用"]
+    : ["滑杆=调参", "回车=应用"]);
   fxpRun();
 }
 
@@ -1098,7 +1104,7 @@ function nxpOpen(it) {
   const st = $("fxStatus");
   st.className = "fx-status";
   st.textContent = it.name + "（原生）· 先在 Affinity 里选中一个像素层，再点「挂到选区」";
-  setHint(it.name, ["滑杆=调参数", "回车=挂到选区", "Esc=取消"]);
+  setHint(it.name, ["滑杆=调参", "回车=挂到选区"]);
 }
 
 async function fxpNativeApply() {
