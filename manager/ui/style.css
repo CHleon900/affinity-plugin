@@ -257,6 +257,16 @@ body.expanded #panel { display: flex; }
   padding: 3px 4px;
 }
 .mini:hover { color: var(--ink); border-color: var(--line); }
+.mini.icon { width: 20px; height: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.mini.icon svg { display: block; }
+.d-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 6px 0 0; padding: 5px 8px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); font: inherit; font-size: 11px; letter-spacing: .02em; cursor: pointer; }
+.d-go:hover { border-color: var(--orange); color: var(--orange); }
+.d-go-n { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.set-keys { display: flex; gap: 3px; margin-top: 3px; }
+.set-keys kbd { font-family: var(--mono); font-size: 9px; line-height: 13px; padding: 0 4px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); }
+.set-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; font-size: 9px; line-height: 14px; letter-spacing: .02em; color: var(--muted); }
+.set-chip svg { display: block; flex: 0 0 auto; }
+
 .d-actions .mini.primary {
   color: var(--paper);
   background: var(--ink);
@@ -318,15 +328,22 @@ body.expanded #panel { display: flex; }
 .set-desc { font-size: 9px; line-height: 1.4; color: var(--muted); margin-top: 1px; }
 .set-btn { flex: 0 0 auto; font: inherit; font-size: 10px; line-height: 16px; padding: 1px 7px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
 .set-btn:hover { border-color: var(--orange); color: var(--orange); }
-.switch { position: relative; flex: 0 0 30px; width: 30px; height: 16px; border: 1px solid var(--line); background: var(--paper-3); }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--faint); transition: transform 150ms cubic-bezier(.22,1,.36,1), background 150ms; }
+.switch { position: relative; flex: 0 0 30px; width: 30px; height: 16px; border: 1px solid rgba(21,19,15,.18); background: rgba(21,19,15,.05); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--dim); transition: transform 150ms cubic-bezier(.22,1,.36,1), background 150ms; }
+.switch:hover { border-color: rgba(21,19,15,.34); }
 .switch.on { border-color: var(--orange); background: rgba(194, 102, 47, .12); }
 .switch.on::after { transform: translateX(14px); background: var(--orange); }
 
 .mini:disabled { opacity: .45; cursor: default; }
 
 /* 滤镜库页（M3.6） */
-.fx-list { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-bottom: 2px; }
+.fx-list {
+  overflow-y: auto; flex: 1 1 auto; min-height: 0;
+  /* padding 吃掉底部渐隐的厚度：滚到底时最后一行整行可见，滚在中途时下一行是"渐隐"而不是被切一刀 */
+  padding-bottom: 16px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+}
 /* 分组头：可点开合，方括号式小三角由 CSS 画（不用符号字符） */
 .fx-groupbox { border-bottom: 1px solid var(--line-soft); }
 .fx-group {
@@ -429,8 +446,8 @@ body.expanded #panel { display: flex; }
 .fxp-shot img { width: 100%; height: 100%; display: block; object-fit: contain; image-rendering: auto; }
 .fxp-hint {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  font: 11px/1.4 var(--sans); color: var(--faint);
-  padding: 4px 8px; background: var(--paper-3); border: 1px solid var(--line-soft);
+  font: 10px/1.4 var(--sans); letter-spacing: .04em; color: var(--faint);
+  padding: 0; background: none; border: 0;
 }
 .fxp-hint[hidden] { display: none; }
 .fxp-actions { display: flex; gap: 6px; justify-content: flex-end; }
@@ -441,6 +458,10 @@ body.expanded #panel { display: flex; }
 .np-body {
   flex: 1 1 auto; min-height: 56px; max-height: 100%; overflow-y: auto; overflow-x: hidden;
   display: flex; flex-direction: column; gap: 9px; padding-right: 2px;
+  /* 同 .fx-list：底部 16px 渐隐 + 等量 padding，避免最后一行被操作栏硬切半 */
+  padding-bottom: 16px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
 }
 .np-body[hidden] { display: none; }
 .np-row {

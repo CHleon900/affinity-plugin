@@ -34,8 +34,16 @@
         <header class="pane-head">
           <span class="ph-cn">插件</span>
           <span id="pluginCount" class="ph-meta"></span>
-          <button id="pluginDirBtn" class="mini" title="打开插件目录" aria-label="打开插件目录">目录</button>
-          <button id="installZipBtn" class="mini" title="安装插件包（也可以直接把 .affpkg 拖进面板）" aria-label="安装插件包">+包</button>
+          <button id="pluginDirBtn" class="mini icon" title="打开插件目录" aria-label="打开插件目录">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 4.2h4.1l1.3 1.7H14v7.5H2z" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+          </button>
+          <button id="installZipBtn" class="mini icon" title="安装插件包（也可以直接把 .affpkg 拖进面板）" aria-label="安装插件包">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 3.4v9.2M3.4 8h9.2" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+          </button>
         </header>
         <div id="pluginList" class="list"><div class="dim">读取 /v1/plugins …</div></div>
         <div id="pluginDetail" class="detail" hidden></div>
@@ -45,7 +53,12 @@
         <header class="pane-head">
           <span class="ph-cn">滤镜库</span>
           <span class="ph-meta" id="fxCount"></span>
-          <button id="fxRefreshBtn" class="mini" title="重新读取滤镜目录" aria-label="刷新滤镜目录">刷新</button>
+          <button id="fxRefreshBtn" class="mini icon" title="重新读取滤镜目录" aria-label="刷新滤镜目录">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M12.4 9.1A4.6 4.6 0 1 1 11.7 4.9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"/>
+              <path d="M13 2.2l.5 2.9-2.9.4z" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
         </header>
         <div id="fxList" class="list fx-list"><div class="dim">读取 /v1/fx …</div></div>
         <div id="fxPreview" class="fx-preview" hidden>
@@ -56,12 +69,12 @@
           <div id="fxpChain" class="fxp-chain" hidden></div>
           <div class="fxp-shot">
             <img id="fxpImg" alt="">
-            <span id="fxpHint" class="fxp-hint">读取选区像素…</span>
+            <span id="fxpHint" class="fxp-hint">无选区</span>
           </div>
           <div id="fxpParams" class="np-body"></div>
           <div id="fxpSaveRow" class="fxp-save" hidden>
-            <input id="fxpSaveName" type="text" maxlength="24" placeholder="给这套参数起个名，存成预设…">
-            <button id="fxpSaveBtn" class="mini ghost" type="button">存为预设</button>
+            <input id="fxpSaveName" type="text" maxlength="24" placeholder="预设名">
+            <button id="fxpSaveBtn" class="mini ghost" type="button">保存</button>
           </div>
           <div id="fxpNativeRow" class="fxp-native" hidden>
             <button id="fxpNSet" class="mini ghost" type="button" title="把这套参数写回当前选中的活滤镜层">改这一层</button>
@@ -71,10 +84,10 @@
           </div>
           <div class="fxp-actions">
             <button id="fxpCancel" class="mini ghost" type="button">取消</button>
-            <button id="fxpApply" class="mini solid" type="button">应用到文档</button>
+            <button id="fxpApply" class="mini solid" type="button">应用</button>
           </div>
         </div>
-        <div id="fxStatus" class="fx-status">点一个滤镜，调好参数再落到文档</div>
+        <div id="fxStatus" class="fx-status"></div>
       </section>
       <section class="pane" data-pane="settings">
         <header class="pane-head">

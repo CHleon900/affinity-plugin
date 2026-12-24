@@ -1740,6 +1740,22 @@ fn relay_host_launch() {
     }
 }
 
+/// 管理器现在跑在哪：是否已经在 %LOCALAPPDATA%\AffinityPlugin 里（设置页据此只显示状态，不再解释）。
+#[tauri::command]
+fn install_state() -> serde_json::Value {
+    let cur = std::env::current_exe().ok();
+    let dst = std::env::var("LOCALAPPDATA").ok().map(|b| PathBuf::from(b).join("AffinityPlugin").join("affinity-plugin-manager.exe"));
+    let installed = match (&cur, &dst) {
+        (Some(c), Some(d)) => c.as_path() == d.as_path(),
+        _ => false,
+    };
+    serde_json::json!({
+        "installed": installed,
+        "path": cur.map(|p| p.to_string_lossy().to_string()).unwrap_or_default(),
+        "target": dst.map(|p| p.to_string_lossy().to_string()).unwrap_or_default(),
+    })
+}
+
 /// 把管理器装到 %LOCALAPPDATA%\AffinityPlugin\ 并从那里重启自己。
 /// 为什么需要：工作区在 D:\ 且带 Low 完整性标签，从这里起的管理器写不了 %APPDATA% 配置、
 /// 也看不见 Medium 的 Affinity 窗口（实测 level=0x1000）；装到普通目录就没有这层限制。
@@ -2212,7 +2228,7 @@ fn main() {
             load_ui_position, save_ui_position,
             autostart_get, autostart_set, autoexit_get, autoexit_set, hotkey_state, hotkey_set,
             hosthook_get, hosthook_set,
-            login_get, login_set, install_self,
+            login_get, login_set, install_self, install_state,
             daemon_status, daemon_connect
         ])
         .build(tauri::generate_context!())

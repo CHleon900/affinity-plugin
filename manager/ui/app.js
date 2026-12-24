@@ -166,13 +166,15 @@ function setStatus(s) {
   backendState = state;
   dot.className = 'dot ' + state;
   if (state === 'green') {
-    statusText.textContent = 'effect-server v' + (s.version || '?') + ' · :' + (s.port || '');
+    statusText.textContent = '已连接';
+    statusText.title = 'effect-server v' + (s.version || '?') + ' · 端口 ' + (s.port || '');
     startBtn.hidden = true;
   } else if (state === 'yellow') {
-    statusText.textContent = '后端启动中…';
+    statusText.textContent = '启动中';
     startBtn.hidden = true;
   } else {
-    statusText.textContent = '后端未运行';
+    statusText.textContent = '未运行';
+    statusText.title = '';
     startBtn.hidden = false;
   }
   paintConnect();
@@ -240,9 +242,8 @@ function renderPlugins(data) {
   list.textContent = '';
   const items = (data && data.items) || [];
   currentItems = items;
-  const count = items.length ? (data.enabled_count != null ? data.enabled_count : '-') + ' / ' + items.length : '';
-  $('pluginCount').textContent = count;
-  $('pluginCount').title = items.length ? '已启用 ' + count : '';
+  // 右上不再写「3 / 3」这种要解释的计数：每行右侧的状态点已经说明启用与否。
+  $('pluginCount').textContent = '';
   if (!items.length) { list.appendChild(el('div', 'dim', '没有插件')); return; }
   for (const it of items) {
     const row = el('div', 'item-row');
@@ -372,8 +373,6 @@ function renderDetail(it) {
   addFact('标识', it.id || '');
   box.appendChild(facts);
 
-  if (it.available === false) box.appendChild(el('div', 'd-notice', '这个插件还没做出来（未就绪）：现在不能启用，也没有可调参数。'));
-
   const params = it.params || [];
   if (params.length) {
     const sec = el('div', 'd-sec');
@@ -385,16 +384,21 @@ function renderDetail(it) {
   }
   if (it.kind === 'filter') {
     const n = fxCat && fxCat.styles ? fxCat.styles.length : null;
-    box.appendChild(el('div', 'd-note', n != null ? '专属面板：' + n + ' 个风格滤镜（/v1/fx）' : '专属面板：读取 /v1/fx …'));
+    const go = el('button', 'd-go');
+    go.type = 'button';
+    go.innerHTML = '<span>滤镜库</span><span class="d-go-n">' + (n != null ? n + ' 个' : '…') + '</span>';
+    go.title = '打开滤镜库';
+    go.addEventListener('click', () => switchTab('fx'));
+    box.appendChild(go);
     if (n == null && !detailLoading) { detailLoading = true; invoke('get_fx_catalogue').then((v) => { fxCat = v; rerenderDetail(); }).catch(() => {}).finally(() => { detailLoading = false; }); }
   }
   if (it.kind === 'cutout') {
     const n = modelsMeta && modelsMeta.models ? modelsMeta.models.filter((m) => m.on_disk).length : null;
-    box.appendChild(el('div', 'd-note', n != null ? '专属面板：' + n + ' 个抠图模型在盘（/v1/models）' : '专属面板：读取 /v1/models …'));
+    box.appendChild(el('div', 'd-note', n != null ? n + ' 个模型在盘' : '读取模型…'));
     if (n == null && !detailLoading) { detailLoading = true; invoke('get_models_meta').then((v) => { modelsMeta = v; rerenderDetail(); }).catch(() => {}).finally(() => { detailLoading = false; }); }
   }
   if (it.kind === 'bridge') {
-    box.appendChild(el('div', 'd-note', '专属面板：.8bf Photoshop 插件（像素 ▸ 滤镜 ▸ 插件 ▸ AffinityPlugin ▸ AffinityBridge）'));
+    box.appendChild(el('div', 'd-note', '像素 › 滤镜 › 插件 › AffinityPlugin › AffinityBridge'));
   }
   if (it.available !== false && (it.kind === 'filter' || it.kind === 'cutout')) addAffinityBox(box, it);
   const acts = el('div', 'd-actions');
@@ -971,7 +975,7 @@ function fxpOpen(it) {
   const shot0 = $("fxpImg").parentElement;
   if (shot0) shot0.hidden = false;
   $("fxpImg").hidden = false;
-  $("fxpApply").textContent = "应用到文档";
+  $("fxpApply").textContent = "应用";
   const nrow0 = $("fxpNativeRow");
   if (nrow0) nrow0.hidden = true;
   fxp.preset = it.preset || "";
@@ -985,7 +989,7 @@ function fxpOpen(it) {
   $("fxpMeta").textContent = fxp.preset ? (it.steps || []).map(fxLabel).join(' › ') : "";
   $("fxpImg").removeAttribute("src");
   $("fxpHint").hidden = false;
-  $("fxpHint").textContent = "读取选区像素…";
+  $("fxpHint").textContent = "无选区";
   fxpBuildParams(it);
   $("fxPreview").hidden = false;
   const pane = $("fxPreview").parentElement;
@@ -1185,7 +1189,7 @@ function fxpClose() {
   const shot1 = $("fxpImg").parentElement;
   if (shot1) shot1.hidden = false;
   $("fxpImg").hidden = false;
-  $("fxpApply").textContent = "应用到文档";
+  $("fxpApply").textContent = "应用";
   const nrow1 = $("fxpNativeRow");
   if (nrow1) nrow1.hidden = true;
   fxp.preset = "";
@@ -1215,6 +1219,8 @@ function shortErr(e) {
   const m = s.match(/"error"\s*:\s*"([^"]{1,240})"/);
   if (m) s = m[1];
   s = s.replace(/\s+/g, " ").trim();
+  // 已知原因换成人话短句：面板里不该出现端口号和"MCP"这种词。
+  if (/没连上 Affinity|6767/.test(s)) return "未连接 Affinity";
   return s.length > 90 ? s.slice(0, 90) + "…" : s;
 }
 
@@ -1224,7 +1230,7 @@ async function fxpRun() {
   const seq = ++fxp.seq;
   const hint = $("fxpHint");
   hint.hidden = false;
-  hint.textContent = fxp.srcKey ? "预览中…" : "读取选区像素…";
+  hint.textContent = fxp.srcKey ? "预览中…" : "无选区";
   $("fxpApply").disabled = true;
   try {
     const r = await invoke("affinity_preview", {
@@ -1402,15 +1408,17 @@ const SET_PREFIX = 'affinity.settings.';
 function getPref(k, dflt) { try { const v = localStorage.getItem(SET_PREFIX + k); return v == null ? dflt : JSON.parse(v); } catch (_) { return dflt; } }
 function setPref(k, v) { try { localStorage.setItem(SET_PREFIX + k, JSON.stringify(v)); } catch (_) {} }
 
-const settingsState = { hotkey: false, hosthook: false, autoexit: true };
+const settingsState = { hotkey: false, hosthook: false, autoexit: true, installed: false };
 const SETTING_GROUPS = [
   { name: '窗口', rows: [
-    { key: 'hotkey', name: '呼出快捷键', desc: 'Ctrl + Alt + P　展开 / 收起面板' },
+    { key: 'hotkey', name: '呼出面板', keys: ['Ctrl', 'Alt', 'P'] },
   ]},
-  { name: '启动', rows: [
-    { key: 'install', name: '安装到本机', action: 'install', btn: '安装并接管', desc: '复制到 %LOCALAPPDATA%\\AffinityPlugin 并从那里运行：现在这份在 D 盘（带 Low 完整性标签），写不了配置、也看不到 Affinity 窗口' },
-    { key: 'hosthook', name: '随 Affinity 启动', desc: '接管桌面/开始菜单/任务栏里的 Affinity 快捷方式：点它先起管理器再起 Affinity（不随电脑开机自启）' },
-    { key: 'autoexit', name: '随 Affinity 退出', desc: '关掉 Affinity 后管理器自动退出；与上一项合起来就是「随软件启停」' },
+  { name: '位置', rows: [
+    { key: 'install', name: '本机安装', action: 'install' },
+  ]},
+  { name: '随 Affinity', rows: [
+    { key: 'hosthook', name: '启动时打开' },
+    { key: 'autoexit', name: '退出后关闭' },
   ]},
 ];
 function paintSettings() {
@@ -1448,24 +1456,36 @@ function buildSettings() {
       const r = el('div', 'set-row');
       const txt = el('div', 'set-txt');
       txt.appendChild(el('div', 'set-name', row.name));
-      txt.appendChild(el('div', 'set-desc', row.desc));
+      if (row.keys) {
+        const ks = el('div', 'set-keys');
+        for (const k of row.keys) ks.appendChild(el('kbd', null, k));
+        txt.appendChild(ks);
+      }
       r.appendChild(txt);
       if (row.action) {
-        const b = el('button', 'set-btn', row.btn || '执行');
+        if (row.key === 'install' && settingsState.installed) {
+          const chip = el('span', 'set-chip');
+          chip.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>已在本机';
+          r.appendChild(chip);
+        } else {
+        const b = el('button', 'set-btn', '装到本机');
         b.type = 'button';
         b.dataset.key = row.key;
+        b.title = '%LOCALAPPDATA%\\AffinityPlugin';
         b.addEventListener('click', async () => {
           const before = b.textContent;
-          b.textContent = '处理中…';
+          b.textContent = '安装中…';
           try {
             if (row.action === 'install') {
               const p = await invoke('install_self');
-              b.textContent = '已安装';
-              b.title = String(p);
+              settingsState.installed = true;
+              buildSettings();
+              console.error('installed to ' + p);
             }
           } catch (e) { b.textContent = before; b.title = String(e); console.error('action ' + row.action, e); }
         });
         r.appendChild(b);
+        }
       } else {
         const sw = el('button', 'switch'); sw.type = 'button'; sw.dataset.key = row.key;
         sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', row.name);
@@ -1475,8 +1495,11 @@ function buildSettings() {
       host.appendChild(r);
     }
   }
-  $('settingsMeta').textContent = n + ' 项';
+  $('settingsMeta').textContent = '';
   paintSettings();
+}
+async function initInstallState() {
+  try { const st = await invoke('install_state'); settingsState.installed = !!(st && st.installed); } catch (_) {}
 }
 async function initSettings() {
   try { settingsState.hosthook = !!(await invoke('hosthook_get')); } catch (_) {}
@@ -1485,6 +1508,7 @@ async function initSettings() {
   paintSettings();
 }
 buildSettings();
+initInstallState().finally(() => buildSettings());
 initSettings();
 try {
   TA.event.listen('affinity-hotkey', () => { if (expanded) collapse(); else expand().then(() => win.setFocus().catch(() => {})); });
