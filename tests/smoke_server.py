@@ -124,7 +124,7 @@ def main():
     check("style/photocopy (sketch family kind)", lambda: style_sketch())
     check("unknown style → 400", lambda: unknown_style())
     check("missing content-type → 415", lambda: bad_ctype())
-    check("async job", lambda: async_job())
+    check("async job (auto/cutout)", lambda: async_job())
     check("select preview (sam2)", lambda: sel_preview())
     check("select commit (sam2)", lambda: sel_commit())
     check("batch 2 images", lambda: batch())
