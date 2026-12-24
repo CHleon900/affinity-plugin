@@ -2,7 +2,7 @@
 
 ## 1. 安装（不需要管理员）
 
-下载 `AffinityPlugin-Setup.zip`，解压到任意目录，然后在该目录里：
+从本仓的 **Releases** 页下载 `AffinityPlugin-Setup.zip`（含已编译的后端运行时，不需要装 Python），解压到任意目录，然后在该目录里：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
@@ -47,6 +47,18 @@ python -X utf8 server/effect_server.py --port 8799
 cd manager/src-tauri
 cargo build --release
 ```
+
+## 5.1 自己出安装包
+
+```powershell
+# 1) 打包后端运行时（需要 pip install pyinstaller）
+powershell -ExecutionPolicy Bypass -File packaging/build_runtime.ps1
+# 2) 组装安装目录（会读 manager 的 release 产物）
+powershell -ExecutionPolicy Bypass -File packaging/build_package.ps1
+```
+
+第二步在没有闭源滤镜包时会照常完成，只是装完滤镜库为空——这正是本仓发布时的状态。
+要带滤镜库，把闭源包放到同级目录 `../affinity-plugin-closed`，或用环境变量 `AFFINITY_PLUGIN_CLOSED` 指过去。
 
 ## 6. 环境变量（都可选）
 
