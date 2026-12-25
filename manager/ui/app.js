@@ -381,8 +381,10 @@ function renderDetail(it) {
   const ic = el('span', 'item-ic'); ic.innerHTML = iconFor(it);
   hero.appendChild(ic);
   const ht = el('div', 'd-hero-txt');
-  ht.appendChild(el('div', 'd-name', it.name || it.id || '?'));
-  if (it.about) ht.appendChild(el('div', 'd-about', it.about));
+  const dName = String(it.name || it.id || '?').trim();
+  const dAbout = String(it.about || '').trim();
+  ht.appendChild(el('div', 'd-name', dName));
+  if (dAbout && dAbout !== dName) ht.appendChild(el('div', 'd-about', dAbout));
   hero.appendChild(ht);
   box.appendChild(hero);
 
@@ -438,6 +440,11 @@ function renderDetail(it) {
   });
   acts.appendChild(del);
   box.appendChild(acts);
+  box.appendChild(el('div', 'sheet-scale'));
+  const dFoot = el('div', 'd-foot');
+  dFoot.appendChild(el('span', 'd-foot-k', '图签'));
+  dFoot.appendChild(el('span', 'd-foot-v', (it.id || '').toUpperCase() + ' · ' + (it.version || '—')));
+  box.appendChild(dFoot);
 }
 
 /* 直连 Affinity（MCP 6767）：面板 → 当前选区 → 新图层，不经 daemon 轮询 */
@@ -1640,7 +1647,13 @@ function buildSettings() {
   });
   pair.appendChild(cells);
   host.appendChild(pair);
-  try { TA.app.getVersion().then(function (v) { $('settingsMeta').textContent = v ? 'v' + v : ''; }).catch(function () {}); } catch (_) {}
+  host.appendChild(el('div', 'sheet-scale'));
+  const sFoot = el('div', 'set-foot');
+  sFoot.appendChild(el('span', 'set-foot-k', '图签'));
+  const sFootV = el('span', 'set-foot-v', 'AFFINITY PLUGIN');
+  sFoot.appendChild(sFootV);
+  host.appendChild(sFoot);
+  try { TA.app.getVersion().then(function (v) { if (v) sFootV.textContent = 'AFFINITY PLUGIN · v' + v; }).catch(function () {}); } catch (_) {}
   $('settingsMeta').textContent = '';
   paintSettings();
 }
