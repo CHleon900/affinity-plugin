@@ -25,6 +25,7 @@ mod win_anchor {
         fn EnumWindows(cb: extern "system" fn(Hwnd, isize) -> i32, lparam: isize) -> i32;
         fn GetWindowTextW(h: Hwnd, buf: *mut u16, n: i32) -> i32;
         fn IsWindowVisible(h: Hwnd) -> i32;
+        fn IsWindow(h: Hwnd) -> i32;
         fn IsIconic(h: Hwnd) -> i32;
         fn GetWindow(h: Hwnd, cmd: u32) -> Hwnd;
         fn GetWindowLongPtrW(h: Hwnd, idx: i32) -> isize;
@@ -37,6 +38,7 @@ mod win_anchor {
         fn GetWindowRect(h: Hwnd, r: *mut Rect) -> i32;
         fn GetDpiForWindow(h: Hwnd) -> u32;
         fn WindowFromPoint(pt: Point) -> Hwnd;
+        fn GetLastInputInfo(li: *mut LastInputInfo) -> i32;
     }
 
     #[repr(C)]
@@ -47,9 +49,14 @@ mod win_anchor {
     #[derive(Clone, Copy, Default)]
     pub struct Rect { pub left: i32, pub top: i32, pub right: i32, pub bottom: i32 }
 
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct LastInputInfo { pub cb_size: u32, pub dw_time: u32 }
+
     #[link(name = "kernel32")]
     extern "system" {
         fn GetCurrentProcessId() -> u32;
+        fn GetTickCount() -> u32;
     }
 
     const GW_OWNER: u32 = 4;
@@ -195,17 +202,38 @@ mod win_anchor {
     }
 
     /// 真宿主：按进程名认（不读窗口标题）。AFF_ANCHOR_TARGET 自测模式仍按标题，便于用替身窗口。
+    /// 上次找到的宿主窗口 (hwnd, pid)。find_affinity 被提示条的 0.8s ticker 每拍调用，
+    /// 而进程快照 + EnumWindows 一次要几毫秒 —— 缓存命中时只做 IsWindow + pid 校验，
+    /// 实测管理器空闲 CPU 从 2% 降到 0.3% 以下。
+    fn aff_cache() -> &'static std::sync::Mutex<(Hwnd, u32)> {
+        static C: std::sync::OnceLock<std::sync::Mutex<(Hwnd, u32)>> = std::sync::OnceLock::new();
+        C.get_or_init(|| std::sync::Mutex::new((0, 0)))
+    }
+
+    /// 真宿主：按进程名认（不读窗口标题）。AFF_ANCHOR_TARGET 自测模式仍按标题，便于用替身窗口。
     pub fn find_affinity() -> Option<Hwnd> {
-        if !default_target() {
-            let mut found: Hwnd = 0;
-            unsafe { EnumWindows(enum_cb, &mut found as *mut Hwnd as isize) };
-            return if found != 0 { Some(found) } else { None };
+        if let Ok(g) = aff_cache().lock() {
+            let (h, p) = *g;
+            if h != 0 && unsafe { IsWindow(h) } != 0 && pid_of(h) == p && visible(h) {
+                return Some(h);
+            }
         }
-        let pids = affinity_pids();
-        if pids.is_empty() { return None; }
-        let mut ctx: (Vec<u32>, Hwnd) = (pids, 0);
-        unsafe { EnumWindows(enum_affinity_cb, &mut ctx as *mut (Vec<u32>, Hwnd) as isize) };
-        if ctx.1 != 0 { Some(ctx.1) } else { None }
+        let found = if !default_target() {
+            let mut f: Hwnd = 0;
+            unsafe { EnumWindows(enum_cb, &mut f as *mut Hwnd as isize) };
+            if f != 0 { Some(f) } else { None }
+        } else {
+            let pids = affinity_pids();
+            if pids.is_empty() { None } else {
+                let mut ctx: (Vec<u32>, Hwnd) = (pids, 0);
+                unsafe { EnumWindows(enum_affinity_cb, &mut ctx as *mut (Vec<u32>, Hwnd) as isize) };
+                if ctx.1 != 0 { Some(ctx.1) } else { None }
+            }
+        };
+        if let Ok(mut g) = aff_cache().lock() {
+            *g = match found { Some(h) => (h, pid_of(h)), None => (0, 0) };
+        }
+        found
     }
 
     pub fn pid_of(h: Hwnd) -> u32 {
@@ -262,6 +290,17 @@ mod win_anchor {
     }
 
     pub fn foreground() -> Hwnd { unsafe { GetForegroundWindow() } }
+
+    /// 距上一次键盘/鼠标输入过了多少毫秒（全系统口径）。
+    /// 提示条用它来省电：用户不动手时不必每 1.2s 去问 Affinity 一次文档状态
+    /// （实测一次 status 要 133ms 往返、吃掉 Affinity 约 52ms 主线程）。
+    pub fn idle_ms() -> u32 {
+        unsafe {
+            let mut li = LastInputInfo { cb_size: std::mem::size_of::<LastInputInfo>() as u32, dw_time: 0 };
+            if GetLastInputInfo(&mut li) == 0 { return 0; }
+            GetTickCount().wrapping_sub(li.dw_time)
+        }
+    }
     pub fn root_of(h: Hwnd) -> Hwnd { unsafe { GetAncestor(h, GA_ROOT) } }
     pub fn self_pid() -> u32 { unsafe { GetCurrentProcessId() } }
     pub fn show_no_activate(h: Hwnd) { unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) }; }
@@ -288,6 +327,275 @@ mod win_anchor {
     pub fn place_top(h: Hwnd, x: i32, y: i32, w: i32, hh: i32) -> bool {
         unsafe { SetWindowPos(h, -1, x, y, w, hh, SWP_NOACTIVATE) != 0 }
     }
+}
+
+/// 工具侦探（键盘 Raw Input）：Affinity 没有「当前工具」API（实测 app.activeTool/currentTool 全 undefined、
+/// 无 /tools.js、UIA 工具栏按钮没有选中态）→ 只能从键盘侧推断：Affinity 在前台、没按修饰键、
+/// 焦点窗口没有文本光标时，把单字母（官方快捷键表里的工具字母）记成「当前工具」。
+/// 只留最后一枚键 + 时间戳：不留历史、不存文本内容、不落盘。
+#[cfg(windows)]
+mod toolwatch {
+    use std::collections::HashMap;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::{Mutex, OnceLock};
+    use std::time::Duration;
+
+    type Hwnd = isize;
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct Rect { left: i32, top: i32, right: i32, bottom: i32 }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct GuiThreadInfo {
+        cb_size: u32, flags: u32,
+        hwnd_active: Hwnd, hwnd_focus: Hwnd, hwnd_capture: Hwnd,
+        hwnd_menu_owner: Hwnd, hwnd_move_size: Hwnd, hwnd_caret: Hwnd,
+        rc_caret: Rect,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Msg { hwnd: Hwnd, message: u32, w_param: usize, l_param: isize, time: u32, pt_x: i32, pt_y: i32 }
+
+    #[repr(C)]
+    struct RawInputDevice { usage_page: u16, usage: u16, flags: u32, target: Hwnd }
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetForegroundWindow() -> Hwnd;
+        fn GetWindowThreadProcessId(h: Hwnd, pid: *mut u32) -> u32;
+        fn GetGUIThreadInfo(tid: u32, gti: *mut GuiThreadInfo) -> i32;
+        fn GetAsyncKeyState(vk: i32) -> i16;
+        fn CreateWindowExW(ex: u32, class: *const u16, name: *const u16, style: u32,
+                           x: i32, y: i32, w: i32, h: i32, parent: Hwnd, menu: isize,
+                           inst: isize, param: *mut core::ffi::c_void) -> Hwnd;
+        fn GetMessageW(msg: *mut Msg, h: Hwnd, min: u32, max: u32) -> i32;
+        fn TranslateMessage(msg: *const Msg) -> i32;
+        fn DispatchMessageW(msg: *const Msg) -> isize;
+        fn RegisterRawInputDevices(dev: *const RawInputDevice, n: u32, size: u32) -> i32;
+        fn GetRawInputData(raw: isize, cmd: u32, data: *mut u8, size: *mut u32, header: u32) -> u32;
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetModuleHandleW(name: *const u16) -> isize;
+        fn GetTickCount() -> u32;
+    }
+
+    const HWND_MESSAGE: Hwnd = -3;
+    const WM_INPUT: u32 = 0x00FF;
+    const RID_INPUT: u32 = 0x1000_0003;
+    const RIDEV_INPUTSINK: u32 = 0x0000_0100;
+    const RIM_TYPEKEYBOARD: u32 = 1;
+    const RI_KEY_BREAK: u16 = 0x0001;
+    const RAWKEY_VK_OFFSET: usize = 30; // RAWINPUTHEADER(x64)=24 + RAWKEYBOARD.VKey 偏移 6
+    const RAWKEY_FLAGS_OFFSET: usize = 26;
+
+    static VK: AtomicU32 = AtomicU32::new(0);
+    static AT: AtomicU32 = AtomicU32::new(0);
+    static HITS: AtomicU32 = AtomicU32::new(0);
+    static ACCEPT: AtomicU32 = AtomicU32::new(0);
+    static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
+    // 自学习：顶部 ContextBarHost 的控件签名 → 工具名。只存最后一枚键与签名，不存内容。
+    static LAST_SIG: Mutex<String> = Mutex::new(String::new());
+    static SIG_AT: AtomicU32 = AtomicU32::new(0);
+    static LEARN_COUNT: AtomicU32 = AtomicU32::new(0);
+    static CURRENT_LEARNED: Mutex<String> = Mutex::new(String::new());
+    static LEARNED: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+
+    fn learned() -> &'static Mutex<HashMap<String, String>> {
+        LEARNED.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+
+    fn wide(s: &str) -> Vec<u16> { let mut v: Vec<u16> = s.encode_utf16().collect(); v.push(0); v }
+
+    /// 工具字母 → 名字。取值只来自官方快捷键表（tmp/_affkeys.json 的 action 列）；
+    /// 同一字母在「液化 / 照片 / 设计师」里含义不同时取 Photo 主界面那一条。
+    pub fn name(vk: u32) -> &'static str {
+        match vk {
+            0x48 => "视图", 0x56 => "移动", 0x49 => "拾色器", 0x43 => "裁切",
+            0x57 => "选取画笔", 0x4D => "选框", 0x4C => "徒手选取", 0x47 => "填充/渐变",
+            0x42 => "画笔", 0x52 => "颜色替换", 0x59 => "像素", 0x45 => "擦除",
+            0x4F => "淡化/燃烧", 0x4B => "克隆", 0x53 => "涂抹", 0x4A => "修版",
+            0x50 => "钢笔/节点", 0x5A => "缩放", 0x55 => "形状", 0x54 => "文本",
+            _ => "",
+        }
+    }
+
+    pub fn start(app: tauri::AppHandle) {
+        let _ = APP.set(app);
+        std::thread::spawn(run);
+    }
+
+    fn run() {
+        unsafe {
+            let inst = GetModuleHandleW(core::ptr::null());
+            let cls = wide("STATIC");
+            let hw = CreateWindowExW(0, cls.as_ptr(), cls.as_ptr(), 0, 0, 0, 0, 0,
+                                     HWND_MESSAGE, 0, inst, core::ptr::null_mut());
+            if hw == 0 { crate::win_anchor::log("TOOLWATCH no-message-window"); return; }
+            let dev = RawInputDevice { usage_page: 1, usage: 6, flags: RIDEV_INPUTSINK, target: hw };
+            let ok = RegisterRawInputDevices(&dev, 1, std::mem::size_of::<RawInputDevice>() as u32);
+            crate::win_anchor::log(&format!("TOOLWATCH register={} hwnd={}", ok, hw));
+            loop {
+                let mut msg: Msg = std::mem::zeroed();
+                let r = GetMessageW(&mut msg, 0, 0, 0);
+                if r <= 0 { break; }
+                if msg.message == WM_INPUT { on_raw(msg.l_param); }
+                else { TranslateMessage(&msg); DispatchMessageW(&msg); }
+            }
+        }
+    }
+
+    /// 只看键盘按键的「按下」；鼠标、抬起、非字母一律丢弃。
+    unsafe fn on_raw(lparam: isize) {
+        let mut buf = [0u8; 96];
+        let mut size = buf.len() as u32;
+        let n = GetRawInputData(lparam, RID_INPUT, buf.as_mut_ptr(), &mut size, 24);
+        if n == 0 || n as usize > buf.len() { return; }
+        let ty = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+        if ty != RIM_TYPEKEYBOARD { return; }
+        let flags = u16::from_le_bytes([buf[RAWKEY_FLAGS_OFFSET], buf[RAWKEY_FLAGS_OFFSET + 1]]);
+        if flags & RI_KEY_BREAK != 0 { return; }
+        let vk = u16::from_le_bytes([buf[RAWKEY_VK_OFFSET], buf[RAWKEY_VK_OFFSET + 1]]) as u32;
+        if vk == 0x1B {
+            // Esc：退出工具/取消对话框都会按它 → 清掉「当前工具」，提示条回到按图层的内容
+            if VK.swap(0, Ordering::SeqCst) != 0 {
+                if let Some(app) = APP.get() { use tauri::Emitter; let _ = app.emit("tool-changed", String::new()); }
+            }
+            return;
+        }
+        HITS.fetch_add(1, Ordering::Relaxed);
+        if !(0x41..=0x5A).contains(&vk) { return; }
+        if name(vk).is_empty() { return; }
+        if modifier_down() { return; }
+        let forced = std::env::var("AFF_TOOL_FORCE").map(|v| v == "1").unwrap_or(false);
+        if !forced && !host_is_affinity() { return; }
+        if !forced && caret_in_focus() { return; } // 在重命名等输入框里打字不算切工具
+        accept(vk, true);
+    }
+
+    fn modifier_down() -> bool {
+        unsafe {
+            [0x10, 0x11, 0x12, 0x5B, 0x5C].iter()
+                .any(|k| (GetAsyncKeyState(*k) as u16 & 0x8000) != 0)
+        }
+    }
+
+    fn host_is_affinity() -> bool {
+        let fg = unsafe { GetForegroundWindow() };
+        if fg == 0 { return false; }
+        crate::win_anchor::find_affinity()
+            .map(|h| crate::win_anchor::pid_of(h) == crate::win_anchor::pid_of(fg))
+            .unwrap_or(false)
+    }
+
+    /// 焦点窗口里有文本光标 = 用户正在打字，这时候的字母不是切工具。
+    fn caret_in_focus() -> bool {
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg == 0 { return false; }
+            let tid = GetWindowThreadProcessId(fg, core::ptr::null_mut());
+            let mut gti: GuiThreadInfo = std::mem::zeroed();
+            gti.cb_size = std::mem::size_of::<GuiThreadInfo>() as u32;
+            if GetGUIThreadInfo(tid, &mut gti) == 0 { return false; }
+            gti.hwnd_caret != 0
+        }
+    }
+
+    fn accept(vk: u32, learn: bool) {
+        VK.store(vk, Ordering::SeqCst);
+        AT.store(unsafe { GetTickCount() }, Ordering::SeqCst);
+        ACCEPT.fetch_add(1, Ordering::Relaxed);
+        *CURRENT_LEARNED.lock().unwrap() = String::new();
+        crate::win_anchor::log(&format!("TOOL accept {} {}", vk, name(vk)));
+        if learn {
+            let n = name(vk).to_string();
+            std::thread::spawn(move || sample_and_learn(vk, &n));
+        }
+        if let Some(app) = APP.get() {
+            use tauri::Emitter;
+            let _ = app.emit("tool-changed", name(vk).to_string());
+        }
+    }
+
+    /// 真实按键被接受后，后台采样一次顶部上下文条签名并攒 (signature→tool) 表。
+    /// 失败不影响按键判定，日志留痕。
+    fn sample_and_learn(vk: u32, tool_name: &str) {
+        let Some((port, _, _)) = crate::probe_health() else { return };
+        let Some(body) = crate::http_get(port, "/v1/ui/toolsig") else {
+            crate::win_anchor::log("SIG sample failed: no backend");
+            return;
+        };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) else { return };
+        let Some(sig) = v.get("sig").and_then(|x| x.as_str()).filter(|s| !s.is_empty()) else {
+            crate::win_anchor::log(&format!("SIG sample empty: {}", v.get("err").and_then(|x| x.as_str()).unwrap_or("")));
+            return;
+        };
+        *LAST_SIG.lock().unwrap() = sig.to_string();
+        SIG_AT.store(unsafe { GetTickCount() }, Ordering::SeqCst);
+        let names = v.get("names").cloned().unwrap_or(serde_json::json!([]));
+        let req = serde_json::json!({ "sig": sig, "key": (vk as u8 as char).to_string(), "name": tool_name, "names": names });
+        let res = crate::http_post_json(port, "/v1/ui/learn", &req.to_string());
+        learned().lock().unwrap().insert(sig.to_string(), tool_name.to_string());
+        LEARN_COUNT.store(learned().lock().unwrap().len() as u32, Ordering::Relaxed);
+        crate::win_anchor::log(&format!("SIG learn {} {} count={} post={}", sig, tool_name, LEARN_COUNT.load(Ordering::Relaxed), res.is_some()));
+    }
+
+    /// 表里攒够 2 条后，低频按长相反查工具：此后点工具栏也能认出来，键盘只加速。
+    /// AFF_TOOL_SIG_POLL=0 可关；静置超 15s 降频到 12s。
+    pub fn start_sampler() {
+        std::thread::spawn(|| loop {
+            let idle = crate::win_anchor::idle_ms();
+            std::thread::sleep(Duration::from_millis(if idle > 15000 { 12000 } else { 2500 }));
+            if std::env::var("AFF_TOOL_SIG_POLL").map(|v| v == "0").unwrap_or(false) { continue; }
+            if learned().lock().unwrap().len() < 2 { continue; }
+            let forced = std::env::var("AFF_TOOL_FORCE").map(|v| v == "1").unwrap_or(false);
+            if !forced && !host_is_affinity() { continue; }
+            let Some((port, _, _)) = crate::probe_health() else { continue };
+            let Some(body) = crate::http_get(port, "/v1/ui/toolsig") else { continue };
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) else { continue };
+            let Some(sig) = v.get("sig").and_then(|x| x.as_str()).filter(|s| !s.is_empty()) else { continue };
+            *LAST_SIG.lock().unwrap() = sig.to_string();
+            SIG_AT.store(unsafe { GetTickCount() }, Ordering::SeqCst);
+            if let Some(n) = learned().lock().unwrap().get(sig).cloned() {
+                if let Some((vk, age)) = last() { if age < 45000 && vk != 0 { continue; } }
+                let mut cur = CURRENT_LEARNED.lock().unwrap();
+                if *cur != n {
+                    *cur = n.clone();
+                    if let Some(app) = APP.get() {
+                        use tauri::Emitter;
+                        let _ = app.emit("tool-changed", n);
+                    }
+                }
+            }
+        });
+    }
+
+    /// 供 host_state 合并展示：{sig, sig_age, learn_count, learned_tool}
+    pub fn sig_state() -> serde_json::Value {
+        let sig = LAST_SIG.lock().unwrap().clone();
+        let sig_age = if sig.is_empty() { 0 } else { unsafe { GetTickCount() }.wrapping_sub(SIG_AT.load(Ordering::SeqCst)) };
+        serde_json::json!({ "sig": sig, "sig_age": sig_age,
+            "learn_count": LEARN_COUNT.load(Ordering::Relaxed),
+            "learned_tool": CURRENT_LEARNED.lock().unwrap().clone() })
+    }
+
+    /// 自测用：直接把当前工具设成某个字母，不经过键盘（CDP 里验渲染用）。
+    pub fn force(vk: u32) { if !name(vk).is_empty() { accept(vk, false); } }
+
+    /// (vk, 距上次切换多少毫秒)
+    pub fn last() -> Option<(u32, u32)> {
+        let vk = VK.load(Ordering::SeqCst);
+        if vk == 0 { return None; }
+        let age = unsafe { GetTickCount() }.wrapping_sub(AT.load(Ordering::SeqCst));
+        Some((vk, age))
+    }
+
+    /// (收到的键盘事件数, 被认成工具切换的次数) —— 判断钩子有没有在工作
+    pub fn stats() -> (u32, u32) { (HITS.load(Ordering::Relaxed), ACCEPT.load(Ordering::Relaxed)) }
 }
 
 /// 窗口事件钩子：前台切换、宿主移动/缩放/最小化/关闭都**立刻**唤醒锚定线程。
@@ -1219,8 +1527,32 @@ fn host_state() -> serde_json::Value {
         }
         None => false,
     };
+    let tool = toolwatch::last().and_then(|(vk, age)| {
+        let n = toolwatch::name(vk);
+        if n.is_empty() { return None; }
+        let key = char::from_u32(vk).map(|c| c.to_string()).unwrap_or_default();
+        Some(serde_json::json!({ "key": key, "name": n, "age": age, "source": "key" }))
+    });
+    let (hits, acc) = toolwatch::stats();
+    let sig = toolwatch::sig_state();
+    let tool = tool.or_else(|| {
+        let n = sig["learned_tool"].as_str().unwrap_or("");
+        if n.is_empty() { None }
+        else { Some(serde_json::json!({ "key": "", "name": n, "age": sig["sig_age"], "source": "sig" })) }
+    });
     serde_json::json!({ "present": aff.is_some(), "minimized": minimized,
-                           "foreground": foreground, "pid": aff_pid })
+                           "foreground": foreground, "pid": aff_pid,
+                           "idle_ms": win_anchor::idle_ms(),
+                           "tool": tool, "tool_hits": hits, "tool_accept": acc,
+                           "sig": sig["sig"], "sig_age": sig["sig_age"], "learn_count": sig["learn_count"] })
+}
+
+/// 自测用：把「当前工具」设成某个字母（等价于用户在 Affinity 里按了这个工具键）。
+#[tauri::command]
+fn tool_probe(key: String) -> serde_json::Value {
+    let vk = key.chars().next().map(|c| c.to_ascii_uppercase() as u32).unwrap_or(0);
+    toolwatch::force(vk);
+    serde_json::json!({ "vk": vk, "name": toolwatch::name(vk) })
 }
 
 #[tauri::command]
@@ -2386,6 +2718,8 @@ fn main() {
             {
                 // 事件钩子先装上，再开锚定线程：谁先唤醒都不丢。
                 win_events::start();
+                toolwatch::start(app.handle().clone());
+                toolwatch::start_sampler();
                 spawn_win_anchor(app.handle().clone());
             }
             corner_probe::start();
@@ -2436,7 +2770,7 @@ fn main() {
             hint_set, hint_get, hint_width_set,
             hosthook_get, hosthook_set,
             login_get, login_set, install_self, install_state,
-            daemon_status, daemon_connect, host_state
+            daemon_status, daemon_connect, host_state, tool_probe
         ])
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")

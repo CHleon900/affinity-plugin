@@ -4,7 +4,8 @@ Affinity 插件 安装说明
 一、安装
   双击 install.bat（无需管理员权限）。默认装到：
     %LOCALAPPDATA%\AffinityPlugin
-  装完会自动启动管理器，并写入「随 Windows 登录启动」。
+  装完会自动启动管理器，并把 Affinity 的桌面快捷方式接管到本插件启动器；
+  不写 Windows 登录启动项，不开 Affinity 时不常驻后台。
 
   想换目录：
     install.bat -Target "D:\AI AGENT\AffinityPlugin"
@@ -19,7 +20,7 @@ Affinity 插件 安装说明
   关掉 Affinity 后小球消失；管理器默认随宿主退出（设置里可关）。
 
 三、卸载
-  双击 uninstall.bat：停进程、删登录项、删安装目录与配置目录。
+  双击 uninstall.bat：停进程、还原 Affinity 快捷方式、删安装目录与配置目录。
 
 四、依赖与限制
   - 后端已打包（runtime\effect-server.exe），不需要另装 Python；

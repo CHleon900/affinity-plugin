@@ -22,6 +22,10 @@ if (Test-Path $app) { Remove-Item $app -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $app | Out-Null
 Copy-Item (Join-Path $payload "affinity-plugin-manager.exe") $Target -Force
 Copy-Item (Join-Path $payload "app\*") $app -Recurse -Force
+foreach ($doc in "EULA.txt", "THIRD_PARTY_LICENSES.txt", "LICENSE-fx.gallery.txt", "README.txt") {
+    $f = Join-Path $here $doc
+    if (Test-Path $f) { Copy-Item $f $Target -Force }
+}
 # 插件包原件也放一份：面板里卸载了/想升级时，可以直接拖这个 .affpkg 回去
 $packsSrc = Join-Path $payload "packs"
 if (Test-Path $packsSrc) {

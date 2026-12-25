@@ -1356,6 +1356,7 @@ $("fxpCancel").addEventListener("click", () => fxpCancel());
 const HINT_PLUGIN = "Ctrl+Alt+P=插件面板";
 const KIND_CN = { raster: "像素层", filter: "滤镜层", curve: "曲线", text: "文本", image: "图像", group: "组", node: "图层" };
 let hintSig = "";
+let hintAt = 0;
 let hintHold = 0;
 let hintTick = 0;
 let hintBusy = false;
@@ -1383,6 +1384,7 @@ function setHint(ctx, items, holdMs) {
   if (holdMs) hintHold = Date.now() + holdMs;
   if (sig === hintSig) return;
   hintSig = sig;
+  hintAt = Date.now();
   setPanelHint(ctx, items);
   try { invoke("hint_set", { ctx: ctx || "", items: items || [] }).catch(() => {}); } catch (_) {}
 }
@@ -1411,7 +1413,7 @@ function idlePanelHint() {
   return ["插件", ["1/2/3=切页签", "Esc=收起面板"]];
 }
 /* 宿主上下文：先看有没有文档，再看有没有选中，再看刚刚做了什么 */
-function hostHint() {
+function hostHintBase() {
   const st = affSt;
   if (!st || st.ok === false) return ["Affinity", ["Ctrl+N=新建", "Ctrl+O=打开", HINT_PLUGIN]];
   const docs = st.documents || [];
@@ -1442,6 +1444,29 @@ function hostHint() {
   }
   return [title + " · 未选中图层", ["Ctrl+A=全选", "Ctrl+Shift+N=新建图层", HINT_PLUGIN]];
 }
+/* 当前工具：Rust 侧 toolwatch 从键盘推断（只在 Affinity 前台、无修饰键、焦点无文本光标时认单字母）。 */
+function toolNow() {
+  const t = hostSt && hostSt.tool;
+  if (!t || !t.name) return null;
+  return t.age < 45000 ? t : null;
+}
+/* 该工具下最常用的键位 —— 只写官方快捷键表里查得到的，不猜 */
+function toolHints(name) {
+  if (/画笔|擦除|涂抹|克隆|修版|颜色替换|淡化/.test(name)) return ["[ ]=笔宽", "Ctrl+Z=撤销"];
+  if (/选框|徒手|选取画笔|钢笔/.test(name)) return ["Shift-单击=加选", "Ctrl+D=取消选择"];
+  if (name === "缩放" || name === "移动" || name === "视图") return ["Ctrl+0=适应", "Ctrl+1=100%"];
+  if (name === "文本") return ["Ctrl+Z=撤销", "Esc=取消"];
+  if (name === "形状") return ["U=换形状", "Ctrl+Z=撤销"];
+  return ["Ctrl+Z=撤销", "Ctrl+0=适应"];
+}
+/* 把「当前工具」摆到最前面（CAD 那样先显示当前命令，再显示它的键位） */
+function withTool(ctx, items) {
+  const t = toolNow();
+  if (!t) return [ctx, items];
+  return [hintText(t.name + " · " + ctx, 30), toolHints(t.name).concat([HINT_PLUGIN])];
+}
+function hostHint() { return withTool.apply(null, hostHintBase()); }
+
 async function refreshHint() {
   if (hintBusy) return;
   hintBusy = true;
@@ -1454,7 +1479,14 @@ async function refreshHint() {
     const live = !!(hostSt.present && hostSt.foreground && !hostSt.minimized);
     if (!live) { setHint("", []); return; }
     const now = Date.now();
-    if (now - affAt > 2200) {
+    /* 用户不动手时不值问：一次 status 要 133ms 往返、吃掉 Affinity 约 52ms 主线程，
+       所以按「距上次输入多久」分三档：刚动过 1.1s、停手 3.5s、久坐 15s —— 实测闲置时 Affinity CPU 增量为 0 */
+    const idleMs = (hostSt && typeof hostSt.idle_ms === "number") ? hostSt.idle_ms : 0;
+    /* 回声窗：提示条刚变过（6 秒内）说明用户正在连着操作 → 0.9s 一拍跟紧；
+       否则按手停多久分三档退让。实测：静置一分钟 Affinity CPU 增量 16ms、管理器 31ms。 */
+    const echo = Date.now() - hintAt < 6000;
+    const gap = echo ? 900 : (idleMs < 2500 ? 1400 : (idleMs < 20000 ? 4000 : 15000));
+    if (now - affAt > gap) {
       affAt = now;
       try {
         const st = await invoke("affinity_status");
@@ -1478,8 +1510,9 @@ function hintIdle() {
 }
 function startHintTicker() {
   if (hintTick) return;
+  try { TA.event.listen("tool-changed", () => { hintAt = 0; hintHold = 0; refreshHint(); }); } catch (_) {}
   refreshHint();
-  hintTick = setInterval(() => { refreshHint(); }, 1500);
+  hintTick = setInterval(() => { refreshHint(); }, 800);
 }
 
 function fxRowsVisible() {

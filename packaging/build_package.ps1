@@ -31,11 +31,14 @@ foreach ($d in "plugin", "plugins") {
     if (Test-Path $src) { Copy-Item $src (Join-Path $app $d) -Recurse -Force }
 }
 
-# 闭源滤镜包：算法不在开源仓里（repo 外的 affinity-plugin-closed），
-# 装好即自带滤镜库；不随包带上，装完就是空的滤镜库。
+# 闭源滤镜包：算法不在开源仓里（repo 外的 affinity-plugin-closed）。
+# 优先编成 .pyd 的 packs\fx.gallery-pyd（只含二进制，不露 .py 源码），
+# 找不到时回落 .py 源码包；公开构建把 AFFINITY_PLUGIN_CLOSED 指空目录即可。
 $closed = if ($env:AFFINITY_PLUGIN_CLOSED) { $env:AFFINITY_PLUGIN_CLOSED } else { "D:\02-Projects\dshplace\affinity-plugin-closed" }
-$packSrc = Join-Path $closed "packs\fx.gallery"
-$packPkg = Join-Path $closed "dist\fx.gallery.affpkg"
+$pydSrc = Join-Path $closed "packs\fx.gallery-pyd"
+$pydPkg = Join-Path $closed "dist\fx.gallery-pyd.affpkg"
+$packSrc = if (Test-Path $pydSrc) { $pydSrc } else { Join-Path $closed "packs\fx.gallery" }
+$packPkg = if (Test-Path $pydPkg) { $pydPkg } else { Join-Path $closed "dist\fx.gallery.affpkg" }
 if (-not (Test-Path $packSrc)) {
     Write-Warning "closed pack missing ($packSrc) - building WITHOUT the filter library (expected for the public build)"
 } else {
@@ -45,7 +48,7 @@ if (-not (Test-Path $packSrc)) {
     if (Test-Path $packPkg) {
         New-Item -ItemType Directory -Force -Path (Join-Path $payload "packs") | Out-Null
         Copy-Item $packPkg (Join-Path $payload "packs") -Force
-        Write-Host "closed pack bundled (plugins\fx.gallery + payload\packs)"
+        Write-Host "closed pack bundled ($(Split-Path $packSrc -Leaf): plugins\fx.gallery + payload\packs)"
     } else {
         Write-Warning "closed pack zip missing ($packPkg) - only the unpacked copy is bundled"
     }
@@ -65,6 +68,7 @@ if (Test-Path $rt) {
 
 # 第三方许可与闭源包条款（随安装包分发，缺一不可）
 Copy-Item (Join-Path $repo 'packaging\THIRD_PARTY_LICENSES.txt') $out -Force
+Copy-Item (Join-Path $repo 'packaging\EULA.txt') $out -Force
 if (Test-Path (Join-Path $repo 'packaging\LICENSE-fx.gallery.txt')) {
     Copy-Item (Join-Path $repo 'packaging\LICENSE-fx.gallery.txt') $out -Force
 }
@@ -77,7 +81,7 @@ Copy-Item (Join-Path $repo "packaging\installer\README.txt") $out -Force
 
 # BOM for every UTF-8 text file (PowerShell 5.1 needs it for Chinese)
 $enc = New-Object System.Text.UTF8Encoding($true)
-foreach ($n in "install.ps1", "uninstall.ps1", "README.txt", "THIRD_PARTY_LICENSES.txt", "LICENSE-fx.gallery.txt") {
+foreach ($n in "install.ps1", "uninstall.ps1", "README.txt", "EULA.txt", "THIRD_PARTY_LICENSES.txt", "LICENSE-fx.gallery.txt") {
     $p = Join-Path $out $n
     $text = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
     [System.IO.File]::WriteAllText($p, $text, $enc)

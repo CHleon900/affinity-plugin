@@ -155,7 +155,7 @@ _prepare_numba_cache()
 NUMBA_CACHE_DIR = os.environ.get("NUMBA_CACHE_DIR") or "(磁盘缓存已关闭)"
 
 from core import (cutout_core, fx_core, plugin_packs, plugins_core, presets,  # noqa: E402
-                  select_core, ui_geometry)
+                  select_core, tool_signature, ui_geometry)
 
 VERSION = "1.0.0"
 MAX_BODY = int(os.environ.get("AFFINITY_FX_MAX_BODY", str(256 * 1024 * 1024)))
@@ -1532,6 +1532,13 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/v1/ui/scrollcorner":
                 # 悬浮球落点：Affinity 文档视图两根滚动条的交界内角（UIA 取，带缓存）
                 return self._send(Reply(200, ui_geometry.scroll_corner(parse_bool(qs, "force"))))
+            if p == "/v1/ui/toolsig":
+                # 顶部上下文工具条的控件签名（按键时采样，长相即工具）
+                return self._send(Reply(200, tool_signature.context_signature()))
+            if p == "/v1/ui/learn":
+                return self._send(Reply(200, tool_signature.table()))
+            if p == "/v1/ui/learn/lookup":
+                return self._send(Reply(200, tool_signature.lookup(qs.get("sig", [""])[0])))
             if p == "/v1/plugins":
                 return self._send(Reply(200, plugins_core.overview()))
             if p == "/v1/plugins/packs":
@@ -1614,6 +1621,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json_error(400, "missing cmd")
             i = DAEMON.send(cmd, payload.get("args") or {})
             return self._send(Reply(200, {"ok": True, "id": i}))
+        if p == "/v1/ui/learn":
+            if not ctype.startswith("application/json"):
+                return self._json_error(415, "expected application/json")
+            try:
+                payload = json.loads(self._read_body().decode("utf-8") or "{}")
+            except ValueError as e:
+                return self._json_error(400, "bad json: %s" % e)
+            return self._send(Reply(200, tool_signature.learn(
+                str(payload.get("sig") or ""), str(payload.get("key") or ""),
+                str(payload.get("name") or ""), payload.get("names") or [])))
         if p in ("/v1/plugins/install", "/v1/plugins/uninstall"):
             # 安装接口要读磁盘/写插件目录，跨站请求一律拒绝（与文件通道同一把锁）。
             if not ctype.startswith("application/json"):
