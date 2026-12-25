@@ -1462,7 +1462,7 @@ function withTool(ctx, items) {
   const t = toolNow();
   if (!t) return [ctx, items];
   const hints = S ? S.toolHints(t.name) : ["Ctrl+Z=撤销", "Ctrl+0=适应"];
-  if (S && S.setTool(t) && activeTab() === 'keys') S.render();
+  if (S) S.setTool(t);
   return [hintText(t.name + " · " + ctx, 30), hints.concat([HINT_PLUGIN])];
 }
 function hostHint() { return withTool.apply(null, hostHintBase()); }
