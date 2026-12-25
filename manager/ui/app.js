@@ -1411,16 +1411,17 @@ function idlePanelHint() {
     return ["滤镜库", ["←→↑↓=选滤镜", "空格=预览", "回车=挂到选区"]];
   }
   if (t === "settings") return ["设置", ["1/2/3=切页签", "Esc=收起面板"]];
-  if (t === "keys") return ["快捷键", ["1/2/3/4=切页签", "Esc=收起面板"]];
-  return ["插件", ["1/2/3/4=切页签", "Esc=收起面板"]];
+  return ["插件", ["1/2/3=切页签", "Esc=收起面板"]];
 }
-/* 宿主上下文：先看有没有文档，再看有没有选中，再看刚刚做了什么 */
+/* 宿主上下文：先识别「当前正在做什么操作」，再按操作语义从 505 官方表取键位（R5 CAD 式随操作变化） */
 function hostHintBase() {
   const st = affSt;
-  if (!st || st.ok === false) return ["Affinity", ["Ctrl+N=新建", "Ctrl+O=打开", HINT_PLUGIN]];
+  const S = window.AffShortcuts;
+  const op = (text) => S ? S.opHints(text, { pluginKeys: [HINT_PLUGIN] }) : ["Ctrl+Z=撤销", "Ctrl+0=适应", HINT_PLUGIN];
+  if (!st || st.ok === false) return ["Affinity", op("文档")];
   const docs = st.documents || [];
   const cur = docs.filter((d) => d.uuid === st.current)[0] || docs[0];
-  if (!cur) return ["没有打开文档", ["Ctrl+N=新建", "Ctrl+O=打开", HINT_PLUGIN]];
+  if (!cur) return ["没有打开文档", op("文档")];
   const title = hintText(String(cur.title || "未命名").replace(/\.[A-Za-z0-9]+$/, ""), 12);
   const now = Date.now();
   const opSig = cur.hist > 0 ? cur.hist + "|" + (cur.undo || "") : "";
@@ -1430,21 +1431,20 @@ function hostHintBase() {
     lastOp = opSig;
     lastOpAt = now;
   }
+  const toolName = (hostSt && hostSt.tool && hostSt.tool.name) || "";
   if (lastOp && now - lastOpAt < 6000) {
     const d = hintText(lastOp.slice(lastOp.indexOf("|") + 1), 14);
-    return ["刚做 " + (d || "一步操作"), ["Ctrl+Z=撤销", "Ctrl+Shift+Z=重做", HINT_PLUGIN]];
+    return ["刚做 " + (d || "一步操作"), op(d + " " + toolName)];
   }
   if (cur.selectedCount > 0) {
     const k = KIND_CN[cur.selKind] || "图层";
     const ctx = cur.selRaster && cur.selection
       ? title + " · " + k + " " + cur.selection.w + "×" + cur.selection.h
       : title + " · " + k + (cur.selDesc ? " " + hintDesc(cur.selDesc) : "");
-    if (cur.selKind === "filter") return [hintText(ctx, 26), ["Ctrl+Alt+P=调参数", "Ctrl+Z=撤销", "Ctrl+Shift+N=新建图层"]];
-    if (cur.selKind === "group") return [hintText(ctx, 26), ["Ctrl+Shift+E=合并选定", "Ctrl+J=复制", HINT_PLUGIN]];
-    if (cur.selKind === "image" || cur.selKind === "text") return [hintText(ctx, 26), ["V=移动", "Ctrl+J=复制", HINT_PLUGIN]];
-    return [hintText(ctx, 26), ["B=画笔", "E=擦除", "Ctrl+Alt+P=加滤镜"]];
+    const opText = k + " " + hintDesc(cur.selDesc || "") + " " + toolName;
+    return [hintText(ctx, 26), op(opText)];
   }
-  return [title + " · 未选中图层", ["Ctrl+A=全选", "Ctrl+Shift+N=新建图层", HINT_PLUGIN]];
+  return [title + " · 未选中图层", op("文档 " + toolName)];
 }
 /* 当前工具：Rust 侧 toolwatch 从键盘推断（只在 Affinity 前台、无修饰键、焦点无文本光标时认单字母）。 */
 function toolNow() {
@@ -1461,9 +1461,9 @@ function withTool(ctx, items) {
   }
   const t = toolNow();
   if (!t) return [ctx, items];
-  const hints = S ? S.toolHints(t.name) : ["Ctrl+Z=撤销", "Ctrl+0=适应"];
+  const hints = S ? S.opHints(t.name + " " + ctx, { pluginKeys: [HINT_PLUGIN] }) : ["Ctrl+Z=撤销", "Ctrl+0=适应", HINT_PLUGIN];
   if (S) S.setTool(t);
-  return [hintText(t.name + " · " + ctx, 30), hints.concat([HINT_PLUGIN])];
+  return [hintText(t.name + " · " + ctx, 30), hints];
 }
 function hostHint() { return withTool.apply(null, hostHintBase()); }
 
@@ -1517,7 +1517,6 @@ function startHintTicker() {
     if (S) S.setCombo(ev && ev.payload);
     hintHold = 0;
     refreshHint();
-    if (activeTab() === "keys" && S) S.render();
   }); } catch (_) {}
   refreshHint();
   hintTick = setInterval(() => { refreshHint(); }, 800);

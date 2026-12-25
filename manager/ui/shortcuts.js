@@ -41,10 +41,53 @@
     'Ctrl+T': '字符面板', 'Shift+O': '裁切覆盖', 'X': '切前景/背景', 'Shift+X': '换前/背景',
     'D': '黑白复位', 'Ctrl+9': '像素大小', 'Ctrl+Shift+I': '反选', 'Ctrl+J': '复制',
     'Ctrl+Shift+N': '新建图层', 'Ctrl+Shift+E': '合并选定', 'Ctrl+N': '新建文档',
-    'Ctrl+O': '打开文档'
+    'Ctrl+O': '打开文档', 'Ctrl+E': '向下合并', 'Ctrl+F': '重复滤镜',
+    'Ctrl+S': '保存', 'Ctrl+Alt+Shift+S': '导出', 'O': '裁切覆盖',
+    'Ctrl+L': '锁定', 'Ctrl+Shift+R': '重命名图层', 'Alt+Ctrl+A': '全选图层'
   };
   LABEL[ZOOM_KEYS[0]] = '适应';
   LABEL[ZOOM_KEYS[1]] = '100%';
+  /* R5 核心：操作 → 官方快捷键语义映射。输入是实时操作信号（撤销历史描述、当前工具、选中节点、
+     上下文栏控件名、插件动作），输出只从 505 条官方表取真实存在的键位，不出现静态速查表。 */
+  const OP_RULES = [
+    { id: 'brush', name: '绘制', test: /画笔|笔刷|笔划|描边|brush|drawing/i, keys: ['[ ]', 'Ctrl+Z'] },
+    { id: 'erase', name: '擦除', test: /擦除|橡皮|擦掉|erase/i, keys: ['Ctrl', 'Ctrl+Z'] },
+    { id: 'transform', name: '移动变换', test: /移动|变换|旋转|调整大小|缩放大小|位移|transform/i, keys: ['Shift-拖动', 'Ctrl+Z'] },
+    { id: 'select', name: '选取', test: /选区|选取|选框|套索|全选|取消选择|select/i, keys: ['Ctrl+A', 'Ctrl+D'] },
+    { id: 'layer', name: '图层', test: /图层|新建|复制|合并|重命名|锁定|layer/i, keys: ['Ctrl+Shift+N', 'Ctrl+J', 'Ctrl+E'] },
+    { id: 'crop', name: '裁切', test: /裁切|裁剪|crop/i, keys: ['O', 'Ctrl+Z'] },
+    { id: 'text', name: '文本', test: /文本|字符|段落|文字|text/i, keys: ['Ctrl+T', 'Ctrl+Z'] },
+    { id: 'fill', name: '填充颜色', test: /填充|渐变|颜色|前景|背景|fill/i, keys: ['X', 'Shift+X', 'D'] },
+    { id: 'filter', name: '滤镜', test: /滤镜|效果|模糊|锐化|filter/i, keys: ['Ctrl+F', 'Ctrl+Z'] },
+    { id: 'doc', name: '文档', test: /文档|画布|保存|导出|打开|document/i, keys: ['Ctrl+S', 'Ctrl+Alt+Shift+S'] },
+    { id: 'view', name: '视图', test: /视图|缩放|平移|显示|view/i, keys: [ZOOM_KEYS[0], ZOOM_KEYS[1]] }
+  ];
+  function classifyOp(text) {
+    const s = String(text || '');
+    return OP_RULES.filter((r) => r.test.test(s));
+  }
+  function officialRow(rawKey) {
+    const r = data.photo.filter((x) => x.keys === rawKey)[0] || data.design.filter((x) => x.keys === rawKey)[0];
+    if (!r) return null;
+    const label = LABEL[rawKey] || (r.action.length > 8 ? r.action.slice(0, 7) + '…' : r.action);
+    return shortKey(rawKey) + '=' + label;
+  }
+  function opHints(opText, opts) {
+    const o = opts || {};
+    const max = o.max || 2;
+    const hits = classifyOp(opText);
+    const out = [], seen = {};
+    const add = (raw) => {
+      const n = norm(raw);
+      if (seen[n]) return;
+      const line = officialRow(raw);
+      if (line) { seen[n] = 1; out.push(line); }
+    };
+    for (const r of hits) for (const k of r.keys) if (out.length < max) add(k);
+    if (!out.length) { add('Ctrl+Z'); add(ZOOM_KEYS[0]); }
+    for (const extra of (o.pluginKeys || [])) out.push(extra);
+    return out;
+  }
 
   function shortKey(k) {
     return String(k || '').replace(/（[^）]*）/g, '').replace(/\s+/g, ' ').trim();
@@ -112,7 +155,7 @@
   }
   window.AffShortcuts = {
     load, count, rows, norm, shortKey, findByNormKey, toolMatches, toolHints,
-    setCombo, comboHint, setTool: (t) => {
+    setCombo, comboHint, classifyOp, opHints, setTool: (t) => {
       const changed = (currentTool && currentTool.name) !== (t && t.name);
       currentTool = t;
       return changed;
