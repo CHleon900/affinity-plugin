@@ -1,6 +1,6 @@
 [package]
 name = "affinity-plugin-manager"
-version = "0.1.3"
+version = "0.1.4"
 description = "Affinity 插件管理器（Tauri 2 骨架 · M2 最小验证）"
 edition = "2021"
 

@@ -1,0 +1,2027 @@
+{
+  "source": "Affinity Help / keyboard shortcuts (affinity.help/photo2/zh-Hans.lproj/pages/Workspace/shortcuts.html)",
+  "photo": [
+    {
+      "action": "调整文档大小",
+      "keys": "Alt+Ctrl+I"
+    },
+    {
+      "action": "调整画布大小",
+      "keys": "Alt+Ctrl+C"
+    },
+    {
+      "action": "选择多个",
+      "keys": "Shift-单击"
+    },
+    {
+      "action": "选择覆盖图层内容",
+      "keys": "Alt-单击"
+    },
+    {
+      "action": "循环选择框",
+      "keys": "。"
+    },
+    {
+      "action": "设置选择框",
+      "keys": "Ctrl."
+    },
+    {
+      "action": "切换吸附",
+      "keys": ";"
+    },
+    {
+      "action": "使用像素工具擦除",
+      "keys": "Ctrl"
+    },
+    {
+      "action": "在笔画/填充（或前景/背景）颜色选择器（“颜色”和“样本条”面板）之间切换",
+      "keys": "X"
+    },
+    {
+      "action": "交换笔画/填充（或前景/背景）颜色选择器",
+      "keys": "Shift+X"
+    },
+    {
+      "action": "将笔画/填充（或前景/背景）颜色选择器分别设置为黑色和白色",
+      "keys": "D"
+    },
+    {
+      "action": "在笔画/填充（或前景/背景）颜色选择器上设置“无填充”",
+      "keys": "/（仅限国际键盘和选定的键盘）"
+    },
+    {
+      "action": "在“裁切工具”覆盖之间切换（启用了“裁切工具”）",
+      "keys": "O"
+    },
+    {
+      "action": "翻转黄金螺旋覆盖（启用了“裁切工具”）",
+      "keys": "Shift+O"
+    },
+    {
+      "action": "修改在面板或对话框中列出的属性",
+      "keys": "拖动属性文本标签"
+    },
+    {
+      "action": "以前景颜色填充",
+      "keys": "Alt+"
+    },
+    {
+      "action": "以背景颜色填充",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "图像修复",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "使用水平、垂直或对角线限制进行移动",
+      "keys": "Shift-拖动"
+    },
+    {
+      "action": "以 15° 间隔旋转",
+      "keys": "Shift-拖动旋转/角手柄"
+    },
+    {
+      "action": "围绕相对角旋转",
+      "keys": "拖动角手柄然后按下鼠标右键"
+    },
+    {
+      "action": "从中心调整大小",
+      "keys": "Ctrl-从角手柄拖动"
+    },
+    {
+      "action": "镜像切变",
+      "keys": "Ctrl-拖动"
+    },
+    {
+      "action": "微移1",
+      "keys": "箭头键"
+    },
+    {
+      "action": "微移（通过修改距离）1",
+      "keys": "Shift-箭头键"
+    },
+    {
+      "action": "调整大小保持纵横比",
+      "keys": "Shift-从角手柄拖动"
+    },
+    {
+      "action": "在绘制时编辑曲线",
+      "keys": "Ctrl"
+    },
+    {
+      "action": "按百分比减小/增加形状/曲线的笔画宽度",
+      "keys": "[ ]"
+    },
+    {
+      "action": "按绝对值减小/增加形状/曲线的笔画宽度",
+      "keys": "Shift[ ]"
+    },
+    {
+      "action": "创建尖点节点（锐角）",
+      "keys": "Alt-拖动控制手柄"
+    },
+    {
+      "action": "将曲线的控制手柄吸附到 45° 间隔",
+      "keys": "Shift-拖动控制手柄"
+    },
+    {
+      "action": "绘制时创建一条直线区段",
+      "keys": "拖动 + 右键单击"
+    },
+    {
+      "action": "平滑转换节点",
+      "keys": "右键单击"
+    },
+    {
+      "action": "锐化转换节点",
+      "keys": "Alt-单击"
+    },
+    {
+      "action": "转换为曲线",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "选择曲线上的下一个节点",
+      "keys": "]"
+    },
+    {
+      "action": "选择曲线上的上一个节点",
+      "keys": "["
+    },
+    {
+      "action": "拉直区段",
+      "keys": "Alt单击区段"
+    },
+    {
+      "action": "删除区段",
+      "keys": "Ctrl单击区段"
+    },
+    {
+      "action": "删除节点（以实现“适应性最佳”的重塑曲线）",
+      "keys": "Alt-"
+    },
+    {
+      "action": "新建文档",
+      "keys": "Ctrl+N"
+    },
+    {
+      "action": "从剪贴板新建",
+      "keys": "Ctrl+Alt+Shift+N"
+    },
+    {
+      "action": "打开文档",
+      "keys": "Ctrl+O"
+    },
+    {
+      "action": "关闭文档/关闭应用程序（没有文档打开时）",
+      "keys": "Ctrl+W"
+    },
+    {
+      "action": "关关闭所有文档",
+      "keys": "Ctrl+Alt+W"
+    },
+    {
+      "action": "切换文档/视图",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "保存",
+      "keys": "Ctrl+S"
+    },
+    {
+      "action": "另存为",
+      "keys": "Ctrl+Shift+S"
+    },
+    {
+      "action": "导出",
+      "keys": "Ctrl+Alt+Shift+S"
+    },
+    {
+      "action": "打印",
+      "keys": "Ctrl+P"
+    },
+    {
+      "action": "视图工具",
+      "keys": "H"
+    },
+    {
+      "action": "移动工具",
+      "keys": "V"
+    },
+    {
+      "action": "颜色拾取器工具",
+      "keys": "I"
+    },
+    {
+      "action": "裁切工具",
+      "keys": "C"
+    },
+    {
+      "action": "选取画笔和整体选择工具循环",
+      "keys": "W"
+    },
+    {
+      "action": "选取框选取工具循环",
+      "keys": "M"
+    },
+    {
+      "action": "徒手选取工具",
+      "keys": "L"
+    },
+    {
+      "action": "整体填充工具/渐变循环",
+      "keys": "G"
+    },
+    {
+      "action": "绘图画笔工具",
+      "keys": "B"
+    },
+    {
+      "action": "颜色替换画笔工具",
+      "keys": "R"
+    },
+    {
+      "action": "像素工具",
+      "keys": "Y"
+    },
+    {
+      "action": "擦除工具循环",
+      "keys": "E"
+    },
+    {
+      "action": "淡化、燃烧和海绵画笔工具循环",
+      "keys": "O"
+    },
+    {
+      "action": "克隆画笔工具",
+      "keys": "K"
+    },
+    {
+      "action": "涂抹画笔工具",
+      "keys": "S"
+    },
+    {
+      "action": "修版工具循环",
+      "keys": "J"
+    },
+    {
+      "action": "钢笔和节点工具循环",
+      "keys": "P"
+    },
+    {
+      "action": "缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "矩形、椭圆形和圆角矩形工具循环",
+      "keys": "U"
+    },
+    {
+      "action": "文本工具循环",
+      "keys": "T"
+    },
+    {
+      "action": "液化手动工具",
+      "keys": "H"
+    },
+    {
+      "action": "液化缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "液化前推工具",
+      "keys": "P"
+    },
+    {
+      "action": "液化左推工具",
+      "keys": "L"
+    },
+    {
+      "action": "液化扭曲工具",
+      "keys": "T"
+    },
+    {
+      "action": "液化收缩工具",
+      "keys": "U"
+    },
+    {
+      "action": "液化膨胀工具",
+      "keys": "N"
+    },
+    {
+      "action": "液化湍流工具",
+      "keys": "B"
+    },
+    {
+      "action": "液化网格克隆工具",
+      "keys": "C"
+    },
+    {
+      "action": "液化重建工具",
+      "keys": "R"
+    },
+    {
+      "action": "液化冻结工具",
+      "keys": "F"
+    },
+    {
+      "action": "液化解冻工具",
+      "keys": "W"
+    },
+    {
+      "action": "视图工具",
+      "keys": "H"
+    },
+    {
+      "action": "缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "红眼消除工具",
+      "keys": "R"
+    },
+    {
+      "action": "瑕疵去除工具",
+      "keys": "L"
+    },
+    {
+      "action": "覆盖绘图工具",
+      "keys": "B"
+    },
+    {
+      "action": "覆盖擦除工具",
+      "keys": "E"
+    },
+    {
+      "action": "覆盖渐变工具",
+      "keys": "G"
+    },
+    {
+      "action": "裁切工具",
+      "keys": "C"
+    },
+    {
+      "action": "白平衡工具",
+      "keys": "W"
+    },
+    {
+      "action": "切片工具",
+      "keys": "S"
+    },
+    {
+      "action": "切片选择工具",
+      "keys": "L"
+    },
+    {
+      "action": "视图工具",
+      "keys": "H"
+    },
+    {
+      "action": "缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "手动工具",
+      "keys": "H"
+    },
+    {
+      "action": "缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "变换源图像工具",
+      "keys": "A"
+    },
+    {
+      "action": "添加到源图像蒙版工具",
+      "keys": "L"
+    },
+    {
+      "action": "从源图像蒙版擦除工具",
+      "keys": "U"
+    },
+    {
+      "action": "裁切工具",
+      "keys": "C"
+    },
+    {
+      "action": "撤销",
+      "keys": "Ctrl+Z"
+    },
+    {
+      "action": "重做",
+      "keys": "Ctrl+Shift+Z"
+    },
+    {
+      "action": "拷贝合并项",
+      "keys": "Ctrl+Shift+C"
+    },
+    {
+      "action": "粘贴样式",
+      "keys": "Ctrl+Shift+V"
+    },
+    {
+      "action": "粘贴图层特效",
+      "keys": "Shift+Alt+V"
+    },
+    {
+      "action": "粘贴到内部",
+      "keys": "Ctrl+Alt+V"
+    },
+    {
+      "action": "无格式粘贴",
+      "keys": "Ctrl+Alt+Shift+V"
+    },
+    {
+      "action": "填充",
+      "keys": "Shift+F5"
+    },
+    {
+      "action": "图像修复",
+      "keys": "Alt"
+    },
+    {
+      "action": "选择全部图层",
+      "keys": "Alt+Ctrl+A"
+    },
+    {
+      "action": "选择下一图层",
+      "keys": "Alt]"
+    },
+    {
+      "action": "选择上一图层",
+      "keys": "Alt["
+    },
+    {
+      "action": "选择父图层",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "分组",
+      "keys": "Ctrl+G"
+    },
+    {
+      "action": "取消分组",
+      "keys": "Ctrl+Shift+G"
+    },
+    {
+      "action": "复制",
+      "keys": "Ctrl+J"
+    },
+    {
+      "action": "渐淡（操作名称）",
+      "keys": "Shift+Ctrl + F"
+    },
+    {
+      "action": "反转",
+      "keys": "Ctrl+I"
+    },
+    {
+      "action": "移到前面",
+      "keys": "Ctrl+Shift+]"
+    },
+    {
+      "action": "前移一个",
+      "keys": "Ctrl+]"
+    },
+    {
+      "action": "移到后面",
+      "keys": "Ctrl+Shift+["
+    },
+    {
+      "action": "后移一个",
+      "keys": "Ctrl+["
+    },
+    {
+      "action": "全部显示",
+      "keys": "Ctrl+Alt+Shift+H"
+    },
+    {
+      "action": "锁定",
+      "keys": "Ctrl+L"
+    },
+    {
+      "action": "解锁",
+      "keys": "Ctrl+Shift+L"
+    },
+    {
+      "action": "全部解锁",
+      "keys": "Ctrl+Alt+Shift+L"
+    },
+    {
+      "action": "新建图层",
+      "keys": "Ctrl+Shift+N"
+    },
+    {
+      "action": "重命名图层",
+      "keys": "Ctrl+Shift+R"
+    },
+    {
+      "action": "向下合并",
+      "keys": "Ctrl+E"
+    },
+    {
+      "action": "合并选定项",
+      "keys": "Ctrl+Shift+E"
+    },
+    {
+      "action": "合并可见项",
+      "keys": "Ctrl+Alt+Shift+E"
+    },
+    {
+      "action": "在频率分离图层之间切换",
+      "keys": "F"
+    },
+    {
+      "action": "编辑实时投影",
+      "keys": "CtrlCtrlP"
+    },
+    {
+      "action": "提取新画笔颜色",
+      "keys": "Alt-拖动"
+    },
+    {
+      "action": "更改所选图层内容/画笔工具的不透明度",
+      "keys": "数字键（4=40%，43=43% 等）"
+    },
+    {
+      "action": "减小/增大画笔宽度",
+      "keys": "[ ]"
+    },
+    {
+      "action": "在标准画笔光标和十字光标之间切换",
+      "keys": "大写锁定"
+    },
+    {
+      "action": "减小/增大屏幕上读出的画笔宽度",
+      "keys": "Ctrl+Alt-拖动（左/右）"
+    },
+    {
+      "action": "减小/增大屏幕上读出的画笔硬度",
+      "keys": "Ctrl+Alt+拖动（上/下）"
+    },
+    {
+      "action": "沿直线绘画画笔笔画",
+      "keys": "单击然后 Shift-单击"
+    },
+    {
+      "action": "切换画笔属性（宽度/硬度、形状/间距或旋转）：",
+      "keys": "Ctrl+Alt+左键单击"
+    },
+    {
+      "action": "（在设置上述切换后）在页面上设置画笔属性",
+      "keys": "用于喷嘴形状：Ctrl+Alt+左键单击+（向左/向右）拖动"
+    },
+    {
+      "action": "设置画笔硬度和流量",
+      "keys": "修改硬度：Shift+] 和 Shift+[ 分别以 10% 为增量增加和减少设置 修改流量：Shift+数字键可设置百分比（快速连续按数字键可设置精确值）"
+    },
+    {
+      "action": "设置力度（涂料混合器画笔工具/涂抹画笔工具）",
+      "keys": "数字键（3=30%、33=33% 等）"
+    },
+    {
+      "action": "忽略画笔大小和“画笔”面板上的关联工具",
+      "keys": "Alt+左键单击"
+    },
+    {
+      "action": "忽略“画笔”面板上的关联工具",
+      "keys": "Alt+Shift+左键单击"
+    },
+    {
+      "action": "“显示字符”面板",
+      "keys": "Ctrl+T"
+    },
+    {
+      "action": "“显示排版”面板",
+      "keys": "Ctrl+Shift+T"
+    },
+    {
+      "action": "拼写选项",
+      "keys": "Ctrl+Shift+;"
+    },
+    {
+      "action": "将插入点移到单词的开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "将插入点移到单词的末尾",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "将插入点移到行首",
+      "keys": "Home"
+    },
+    {
+      "action": "将插入点移到行尾",
+      "keys": "End"
+    },
+    {
+      "action": "将插入点移动到文本框的开始",
+      "keys": "Ctrl+Home"
+    },
+    {
+      "action": "将插入点移动到文本框的末尾",
+      "keys": "Ctrl+End"
+    },
+    {
+      "action": "将插入点移到当前段落的开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "将插入点移到下一段落的开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "删除插入点右边的字符",
+      "keys": "删除"
+    },
+    {
+      "action": "从插入点删除到单词开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "从插入点删除到单词末尾",
+      "keys": "Ctrl+删除"
+    },
+    {
+      "action": "更大的文本",
+      "keys": "Ctrl+&gt;"
+    },
+    {
+      "action": "更小的文本",
+      "keys": "Ctrl+&lt;"
+    },
+    {
+      "action": "精确的更大文本",
+      "keys": "Ctrl+Alt+&gt;"
+    },
+    {
+      "action": "精确的更小文本",
+      "keys": "Ctrl+Alt+&lt;"
+    },
+    {
+      "action": "上标",
+      "keys": "Ctrl+Shift+="
+    },
+    {
+      "action": "下标",
+      "keys": "Ctrl+Alt+-"
+    },
+    {
+      "action": "缩小间距（字符间距/字偶间距，递减 10&permil;）",
+      "keys": "Alt+"
+    },
+    {
+      "action": "增大间距（字符间距/字偶间距，递增 10&permil;）",
+      "keys": "Alt+"
+    },
+    {
+      "action": "大幅缩小间距（字符间距/字偶间距，递减 50&permil;）",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "大幅增大间距（字符间距/字偶间距，递增 50&permil;）",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "增大段落行距",
+      "keys": "Alt+"
+    },
+    {
+      "action": "减小段落行距",
+      "keys": "Alt+"
+    },
+    {
+      "action": "精确增大段落行距",
+      "keys": "Ctrl+Alt+"
+    },
+    {
+      "action": "精确缩小段落行距",
+      "keys": "Ctrl+Alt+"
+    },
+    {
+      "action": "断行符",
+      "keys": "Shift+"
+    },
+    {
+      "action": "不间断空格",
+      "keys": "Alt+"
+    },
+    {
+      "action": "软连字符",
+      "keys": "Ctrl+Shift+-"
+    },
+    {
+      "action": "不间断连字符",
+      "keys": "Ctrl+Alt+-"
+    },
+    {
+      "action": "短连接号",
+      "keys": "Alt+-"
+    },
+    {
+      "action": "长连接号",
+      "keys": "Alt+Shift+-"
+    },
+    {
+      "action": "旋转文档视图（关于光标）",
+      "keys": "Alt 同时使用鼠标滚轮"
+    },
+    {
+      "action": "旋转文档视图（关于中心）",
+      "keys": "Shift+Alt 同时使用鼠标滚轮"
+    },
+    {
+      "action": "提高文档视图旋转速度",
+      "keys": "Ctrl 同时旋转文档视图"
+    },
+    {
+      "action": "重置文档视图旋转",
+      "keys": "Ctrl+Alt+Shift+R"
+    },
+    {
+      "action": "放大",
+      "keys": "Ctrl+="
+    },
+    {
+      "action": "缩小",
+      "keys": "Ctrl+-"
+    },
+    {
+      "action": "缩放以适应",
+      "keys": "Ctrl+0（或双击“视图工具”图标）"
+    },
+    {
+      "action": "缩放至宽度",
+      "keys": "Alt+Shift+0（或双击“视图工具”图标）"
+    },
+    {
+      "action": "（缩放到）100%",
+      "keys": "Ctrl+1（或双击“缩放工具”图标）"
+    },
+    {
+      "action": "（缩放到）200%",
+      "keys": "Ctrl+2"
+    },
+    {
+      "action": "（缩放到）400%",
+      "keys": "Ctrl+3"
+    },
+    {
+      "action": "（缩放到）800%",
+      "keys": "Ctrl+4"
+    },
+    {
+      "action": "（缩放到）实际大小",
+      "keys": "Ctrl+8"
+    },
+    {
+      "action": "（缩放到）像素大小",
+      "keys": "Ctrl+9"
+    },
+    {
+      "action": "热键缩放",
+      "keys": "+Ctrl-拖动"
+    },
+    {
+      "action": "热键放大",
+      "keys": "+Ctrl-单击"
+    },
+    {
+      "action": "热键缩小",
+      "keys": "+Alt-单击"
+    },
+    {
+      "action": "热键放大选取框",
+      "keys": "+Alt-拖动"
+    },
+    {
+      "action": "垂直向上/向下滚动",
+      "keys": "鼠标滚轮"
+    },
+    {
+      "action": "水平向左/向右滚动",
+      "keys": "Shift+鼠标滚轮"
+    },
+    {
+      "action": "切换至下一视图",
+      "keys": "`"
+    },
+    {
+      "action": "显示标尺",
+      "keys": "Ctrl+R"
+    },
+    {
+      "action": "显示参考线",
+      "keys": "Ctrl+;"
+    },
+    {
+      "action": "显示网格",
+      "keys": "Ctrl+'"
+    },
+    {
+      "action": "网格平面循环（仅限移动工具）",
+      "keys": "'"
+    },
+    {
+      "action": "拆分视图循环（仅 Photo 角色）",
+      "keys": ","
+    },
+    {
+      "action": "全选",
+      "keys": "Ctrl+A"
+    },
+    {
+      "action": "取消选择",
+      "keys": "Ctrl+D"
+    },
+    {
+      "action": "反转像素选择",
+      "keys": "Ctrl+Shift+I"
+    },
+    {
+      "action": "添加到选取项（仅选取框/徒手选取工具）",
+      "keys": "Ctrl+Alt-拖动"
+    },
+    {
+      "action": "从选取项删除",
+      "keys": "Alt-拖动"
+    },
+    {
+      "action": "增大/缩小",
+      "keys": "Ctrl+B"
+    },
+    {
+      "action": "羽化",
+      "keys": "Shift+F6"
+    },
+    {
+      "action": "优化边缘",
+      "keys": "Ctrl+Alt+R"
+    },
+    {
+      "action": "微移选取项1",
+      "keys": "箭头键"
+    },
+    {
+      "action": "修改后的微移选取项1",
+      "keys": "Shift+箭头键"
+    },
+    {
+      "action": "来自图层的选取项",
+      "keys": "Ctrl-单击图层缩略图或 Ctrl+Shift+O"
+    },
+    {
+      "action": "来自图层的选取项光度",
+      "keys": "Ctrl+Alt-单击图层缩略图"
+    },
+    {
+      "action": "将图层内容添加到现有选取项",
+      "keys": "Shift+Ctrl-单击图层缩略图"
+    },
+    {
+      "action": "将图层光度添加到现有选取项",
+      "keys": "Shift+Ctrl+Alt-单击图层缩略图"
+    },
+    {
+      "action": "多边形选取项（仅徒手选取工具）",
+      "keys": "Ctrl+Shift-单击页面。"
+    },
+    {
+      "action": "快速蒙版",
+      "keys": "Q"
+    },
+    {
+      "action": "显示/隐藏 Studio（面板）",
+      "keys": "Ctrl+Shift+H"
+    },
+    {
+      "action": "显示/隐藏工具栏",
+      "keys": "Ctrl+Alt+T"
+    },
+    {
+      "action": "隐藏工作空间",
+      "keys": "Ctrl+H"
+    },
+    {
+      "action": "色阶（调整）",
+      "keys": "Ctrl+L"
+    },
+    {
+      "action": "HSL（调整）",
+      "keys": "Ctrl+U"
+    },
+    {
+      "action": "反转（调整）",
+      "keys": "Ctrl+I"
+    },
+    {
+      "action": "曲线（调整）",
+      "keys": "Ctrl+M"
+    },
+    {
+      "action": "黑白（调整）",
+      "keys": "Ctrl+Alt+Shift+B"
+    },
+    {
+      "action": "重复滤镜",
+      "keys": "Ctrl+F"
+    },
+    {
+      "action": "全部蒙版",
+      "keys": "Ctrl+A"
+    },
+    {
+      "action": "清除蒙版",
+      "keys": "Ctrl+D"
+    },
+    {
+      "action": "反转蒙版",
+      "keys": "Ctrl+I"
+    },
+    {
+      "action": "下一个混合模式",
+      "keys": "Shift+="
+    },
+    {
+      "action": "上一个混合模式",
+      "keys": "Shift+-"
+    },
+    {
+      "action": "正常",
+      "keys": "Alt+Shift+N"
+    },
+    {
+      "action": "暗化",
+      "keys": "Alt+Shift + K"
+    },
+    {
+      "action": "正片叠底",
+      "keys": "Alt+Shift+M"
+    },
+    {
+      "action": "颜色加深",
+      "keys": "Alt+Shift + B"
+    },
+    {
+      "action": "淡化",
+      "keys": "Alt+Shift+G"
+    },
+    {
+      "action": "屏幕",
+      "keys": "Alt+Shift+S"
+    },
+    {
+      "action": "颜色淡化",
+      "keys": "Alt+Shift+D"
+    },
+    {
+      "action": "覆盖",
+      "keys": "Alt+Shift + O"
+    },
+    {
+      "action": "柔光",
+      "keys": "Alt+Shift + F"
+    },
+    {
+      "action": "硬光",
+      "keys": "Alt+Shift+H"
+    },
+    {
+      "action": "艳光",
+      "keys": "Alt+Shift+V"
+    },
+    {
+      "action": "线性光",
+      "keys": "Alt+Shift + J"
+    },
+    {
+      "action": "点光",
+      "keys": "Alt+Shift+Z"
+    },
+    {
+      "action": "实色混合",
+      "keys": "Alt+Shift+L"
+    },
+    {
+      "action": "差异",
+      "keys": "Alt+Shift+E"
+    },
+    {
+      "action": "排除",
+      "keys": "Alt+Shift + X"
+    },
+    {
+      "action": "色相",
+      "keys": "Alt+Shift + U"
+    },
+    {
+      "action": "饱和度",
+      "keys": "Alt+Shift+T"
+    },
+    {
+      "action": "颜色",
+      "keys": "Alt+Shift+C"
+    },
+    {
+      "action": "光度",
+      "keys": "Alt+Shift+Y"
+    },
+    {
+      "action": "设置（或首选项）",
+      "keys": "Ctrl+,"
+    },
+    {
+      "action": "切换全屏显示",
+      "keys": "CtrlCtrlF"
+    },
+    {
+      "action": "隐藏工作空间",
+      "keys": "CtrlH"
+    },
+    {
+      "action": "隐藏其他（应用）",
+      "keys": "AltCtrlH"
+    }
+  ],
+  "design": [
+    {
+      "action": "限制对象在水平、垂直或对角线方向上的移动",
+      "keys": "Shift-拖动"
+    },
+    {
+      "action": "选择多个对象",
+      "keys": "Shift-单击"
+    },
+    {
+      "action": "选择重叠的对象",
+      "keys": "Alt-单击"
+    },
+    {
+      "action": "循环选择框",
+      "keys": "。"
+    },
+    {
+      "action": "设置选择框",
+      "keys": "Ctrl。"
+    },
+    {
+      "action": "按百分比减小/增加形状/曲线的笔画宽度",
+      "keys": "[ ]"
+    },
+    {
+      "action": "按绝对值减小/增加形状/曲线的笔画宽度",
+      "keys": "Shift[ ]"
+    },
+    {
+      "action": "更改所选图层的不透明度（或在像素角色中的画笔工具）",
+      "keys": "数字键（4=40%，43=43% 等）"
+    },
+    {
+      "action": "利用像素工具擦除（仅像素角色）",
+      "keys": "Ctrl"
+    },
+    {
+      "action": "在笔画/填充（或前景/背景）颜色选择器（“颜色”和“样本条”面板）之间切换",
+      "keys": "X"
+    },
+    {
+      "action": "交换笔画/填充（或前景/背景）颜色选择器",
+      "keys": "Shift+X"
+    },
+    {
+      "action": "将笔画/填充（或前景/背景）颜色选择器和选定的所有矢量对象分别设置为黑色和白色",
+      "keys": "D"
+    },
+    {
+      "action": "在笔画/填充（或前景/背景）颜色选择器上设置“无填充”",
+      "keys": "/（仅限国际键盘和选定的键盘）"
+    },
+    {
+      "action": "以前景颜色填充（仅限像素角色）",
+      "keys": "Alt+"
+    },
+    {
+      "action": "以背景颜色填充（仅限像素角色）",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "修改在面板或对话框中列出的属性",
+      "keys": "拖动属性文本标签"
+    },
+    {
+      "action": "切换吸附",
+      "keys": ";"
+    },
+    {
+      "action": "在绘制/绘图时编辑线条或画笔笔画",
+      "keys": "Ctrl"
+    },
+    {
+      "action": "创建尖点节点（锐角）",
+      "keys": "Alt-拖动控制手柄"
+    },
+    {
+      "action": "将线条的控制手柄吸附到 45° 间隔",
+      "keys": "Shift-拖动控制手柄"
+    },
+    {
+      "action": "绘制时创建一条直线区段",
+      "keys": "拖动 + 右键单击"
+    },
+    {
+      "action": "平滑转换节点",
+      "keys": "-单击"
+    },
+    {
+      "action": "锐化转换节点",
+      "keys": "Alt-单击"
+    },
+    {
+      "action": "选择曲线上的下一个节点",
+      "keys": "]"
+    },
+    {
+      "action": "选择曲线上的上一个节点",
+      "keys": "["
+    },
+    {
+      "action": "拉直区段",
+      "keys": "Alt单击区段"
+    },
+    {
+      "action": "删除区段",
+      "keys": "Ctrl-单击"
+    },
+    {
+      "action": "删除节点（以实现“适应性最佳”的重塑曲线）",
+      "keys": "Alt-"
+    },
+    {
+      "action": "使用水平、垂直或对角线限制进行移动",
+      "keys": "Shift-拖动"
+    },
+    {
+      "action": "以 15° 间隔旋转",
+      "keys": "Shift-拖动旋转/角手柄"
+    },
+    {
+      "action": "围绕相对角旋转",
+      "keys": "拖动角手柄然后按下鼠标右键"
+    },
+    {
+      "action": "调整矢量对象大小，保持纵横比",
+      "keys": "Shift-从角手柄拖动"
+    },
+    {
+      "action": "从中心调整对象大小",
+      "keys": "Ctrl-从角手柄拖动"
+    },
+    {
+      "action": "镜像切变",
+      "keys": "Ctrl-拖动"
+    },
+    {
+      "action": "微移1",
+      "keys": "箭头键"
+    },
+    {
+      "action": "微移（通过修改距离）1",
+      "keys": "Shift-箭头键"
+    },
+    {
+      "action": "应用网格环绕",
+      "keys": "CtrlAltG"
+    },
+    {
+      "action": "添加模式",
+      "keys": "+"
+    },
+    {
+      "action": "删除模式",
+      "keys": "-"
+    },
+    {
+      "action": "创建模式",
+      "keys": "*"
+    },
+    {
+      "action": "创建符号",
+      "keys": "CtrlShiftK"
+    },
+    {
+      "action": "新建文档",
+      "keys": "Ctrl+N"
+    },
+    {
+      "action": "从剪贴板新建",
+      "keys": "Ctrl+Alt+Shift+N"
+    },
+    {
+      "action": "打开文档",
+      "keys": "Ctrl+O"
+    },
+    {
+      "action": "关闭文档/关闭应用程序（没有文档打开时）",
+      "keys": "Ctrl+W"
+    },
+    {
+      "action": "关关闭所有文档",
+      "keys": "Ctrl+Alt+W"
+    },
+    {
+      "action": "切换文档/视图",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "保存",
+      "keys": "Ctrl+S"
+    },
+    {
+      "action": "另存为",
+      "keys": "Ctrl+Shift+S"
+    },
+    {
+      "action": "导出",
+      "keys": "Ctrl+Alt+Shift+S"
+    },
+    {
+      "action": "文档设置",
+      "keys": "Ctrl+Shift+P"
+    },
+    {
+      "action": "打印",
+      "keys": "Ctrl+P"
+    },
+    {
+      "action": "移动工具",
+      "keys": "V"
+    },
+    {
+      "action": "节点工具",
+      "keys": "A"
+    },
+    {
+      "action": "点变换工具",
+      "keys": "F"
+    },
+    {
+      "action": "轮廓工具",
+      "keys": "O"
+    },
+    {
+      "action": "拐角工具",
+      "keys": "C"
+    },
+    {
+      "action": "钢笔工具",
+      "keys": "P"
+    },
+    {
+      "action": "铅笔工具",
+      "keys": "N"
+    },
+    {
+      "action": "笔画宽度工具",
+      "keys": "W"
+    },
+    {
+      "action": "刀具工具",
+      "keys": "K"
+    },
+    {
+      "action": "矢量画笔工具",
+      "keys": "B"
+    },
+    {
+      "action": "渐变工具",
+      "keys": "G"
+    },
+    {
+      "action": "透明度工具",
+      "keys": "Y"
+    },
+    {
+      "action": "矢量整体填充工具",
+      "keys": "R"
+    },
+    {
+      "action": "矩形、椭圆形和圆角矩形工具循环",
+      "keys": "M"
+    },
+    {
+      "action": "形状构建器工具",
+      "keys": "S"
+    },
+    {
+      "action": "艺术字和边框文本工具循环",
+      "keys": "T"
+    },
+    {
+      "action": "颜色拾取器工具",
+      "keys": "I"
+    },
+    {
+      "action": "视图工具",
+      "keys": "H"
+    },
+    {
+      "action": "缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "移动工具",
+      "keys": "V"
+    },
+    {
+      "action": "选取框选取工具循环",
+      "keys": "M"
+    },
+    {
+      "action": "徒手选取工具",
+      "keys": "L"
+    },
+    {
+      "action": "选取画笔工具",
+      "keys": "W"
+    },
+    {
+      "action": "像素工具",
+      "keys": "Y"
+    },
+    {
+      "action": "绘图画笔工具",
+      "keys": "B"
+    },
+    {
+      "action": "擦除画笔工具",
+      "keys": "E"
+    },
+    {
+      "action": "整体填充工具",
+      "keys": "G"
+    },
+    {
+      "action": "淡化和加深画笔工具循环",
+      "keys": "O"
+    },
+    {
+      "action": "颜色拾取器工具",
+      "keys": "I"
+    },
+    {
+      "action": "视图工具",
+      "keys": "H"
+    },
+    {
+      "action": "缩放工具",
+      "keys": "Z"
+    },
+    {
+      "action": "切片工具",
+      "keys": "S"
+    },
+    {
+      "action": "切片选择工具",
+      "keys": "L"
+    },
+    {
+      "action": "撤销",
+      "keys": "Ctrl+Z"
+    },
+    {
+      "action": "重做",
+      "keys": "Ctrl+Shift+Z"
+    },
+    {
+      "action": "粘贴样式",
+      "keys": "Ctrl+Shift+V"
+    },
+    {
+      "action": "粘贴图层特效",
+      "keys": "Alt+Shift+V"
+    },
+    {
+      "action": "粘贴到内部",
+      "keys": "Ctrl+Alt+V"
+    },
+    {
+      "action": "无格式粘贴",
+      "keys": "Ctrl+Alt+Shift+V"
+    },
+    {
+      "action": "分组",
+      "keys": "Ctrl+G"
+    },
+    {
+      "action": "取消分组",
+      "keys": "Ctrl+Shift+G"
+    },
+    {
+      "action": "复制",
+      "keys": "Ctrl+J"
+    },
+    {
+      "action": "移到前面",
+      "keys": "Ctrl+Shift+]"
+    },
+    {
+      "action": "前移一个",
+      "keys": "Ctrl+]"
+    },
+    {
+      "action": "移到后面",
+      "keys": "Ctrl+Shift+["
+    },
+    {
+      "action": "后移一个",
+      "keys": "Ctrl+["
+    },
+    {
+      "action": "移到内部",
+      "keys": "Ctrl+Alt+G"
+    },
+    {
+      "action": "移到外部",
+      "keys": "Ctrl+Alt+Shift+G"
+    },
+    {
+      "action": "全部显示",
+      "keys": "Ctrl+Alt+Shift+H"
+    },
+    {
+      "action": "选择当前图层上的全部内容",
+      "keys": "Ctrl+Shift+A"
+    },
+    {
+      "action": "锁定",
+      "keys": "Ctrl+L"
+    },
+    {
+      "action": "解锁",
+      "keys": "Ctrl+Shift+L"
+    },
+    {
+      "action": "全部解锁",
+      "keys": "Ctrl+Alt+Shift+L"
+    },
+    {
+      "action": "新建像素图层",
+      "keys": "Ctrl+Shift+N"
+    },
+    {
+      "action": "重命名图层",
+      "keys": "Ctrl+Shift+R"
+    },
+    {
+      "action": "转换为曲线",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "提取新画笔颜色",
+      "keys": "Alt-拖动"
+    },
+    {
+      "action": "更改所选图层内容/画笔工具的不透明度",
+      "keys": "数字键（4=40%，43=43% 等）"
+    },
+    {
+      "action": "减小/增大画笔宽度",
+      "keys": "[ ]"
+    },
+    {
+      "action": "在标准画笔光标和十字光标之间切换",
+      "keys": "大写锁定"
+    },
+    {
+      "action": "减小/增大屏幕上读出的画笔宽度",
+      "keys": "Ctrl+Alt-拖动（左/右）"
+    },
+    {
+      "action": "减小/增大屏幕上读出的画笔硬度（仅像素角色）",
+      "keys": "Ctrl+Alt+拖动（上/下）"
+    },
+    {
+      "action": "沿直线绘画画笔笔画",
+      "keys": "单击然后 Shift-单击"
+    },
+    {
+      "action": "切换画笔属性（宽度/硬度、形状/间距或旋转，仅限 Pixel Persona）：",
+      "keys": "Ctrl+Alt+左键单击"
+    },
+    {
+      "action": "（在设置上述切换后，仅限 Pixel Persona）在页面上设置画笔属性",
+      "keys": "用于喷嘴形状：Ctrl+Alt+左键单击+（向左/向右）拖动"
+    },
+    {
+      "action": "设置画笔硬度和流量（仅限 Pixel Persona）",
+      "keys": "修改硬度：Shift+] 和 Shift+[ 分别以 10% 为增量增加和减少设置 修改流量：Shift+数字键可设置百分比（快速连续按数字键可设置精确值）"
+    },
+    {
+      "action": "设置力度（涂抹画笔工具，像素角色）",
+      "keys": "数字键（3=30%、33=33% 等）"
+    },
+    {
+      "action": "忽略画笔大小和“画笔”面板上的关联工具",
+      "keys": "Alt+左键单击"
+    },
+    {
+      "action": "忽略“画笔”面板上的关联工具",
+      "keys": "Alt+Shift+左键单击"
+    },
+    {
+      "action": "“显示字符”面板",
+      "keys": "Ctrl+T"
+    },
+    {
+      "action": "“显示排版”面板",
+      "keys": "Ctrl+Shift+T"
+    },
+    {
+      "action": "拼写选项",
+      "keys": "Ctrl+Shift+;"
+    },
+    {
+      "action": "将插入点移到单词的开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "将插入点移到单词的末尾",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "将插入点移到行首",
+      "keys": "Home"
+    },
+    {
+      "action": "将插入点移到行尾",
+      "keys": "End"
+    },
+    {
+      "action": "将插入点移动到文本框的开始",
+      "keys": "Ctrl+Home"
+    },
+    {
+      "action": "将插入点移动到文本框的末尾",
+      "keys": "Ctrl+End"
+    },
+    {
+      "action": "将插入点移到当前段落的开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "将插入点移到下一段落的开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "删除插入点右边的字符",
+      "keys": "删除"
+    },
+    {
+      "action": "从插入点删除到单词开头",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "从插入点删除到单词末尾",
+      "keys": "Ctrl+删除"
+    },
+    {
+      "action": "更大的文本",
+      "keys": "Ctrl+&gt;"
+    },
+    {
+      "action": "更小的文本",
+      "keys": "Ctrl+&lt;"
+    },
+    {
+      "action": "精确的更大文本",
+      "keys": "Ctrl+Alt+&gt;"
+    },
+    {
+      "action": "精确的更小文本",
+      "keys": "Ctrl+Alt+&lt;"
+    },
+    {
+      "action": "粗体",
+      "keys": "Ctrl+B"
+    },
+    {
+      "action": "斜体",
+      "keys": "Ctrl+I"
+    },
+    {
+      "action": "下划线",
+      "keys": "Ctrl+U"
+    },
+    {
+      "action": "上标",
+      "keys": "Ctrl+Shift+="
+    },
+    {
+      "action": "下标",
+      "keys": "Ctrl+Alt+-"
+    },
+    {
+      "action": "左对齐",
+      "keys": "Ctrl+Alt+L"
+    },
+    {
+      "action": "居中对齐",
+      "keys": "Ctrl+Alt+C"
+    },
+    {
+      "action": "右对齐",
+      "keys": "Ctrl+Alt+R"
+    },
+    {
+      "action": "左对齐",
+      "keys": "Ctrl+Alt+|"
+    },
+    {
+      "action": "缩小间距（间距，递减 10&permil;）",
+      "keys": "Alt+"
+    },
+    {
+      "action": "增大间距（间距，增加 10&permil;）",
+      "keys": "Alt+"
+    },
+    {
+      "action": "大幅缩小间距（间距，递减 50&permil;）",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "大幅增大间距（间距，增加 50&permil;）",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "提高基线",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "降低基线",
+      "keys": "Alt+Shift+"
+    },
+    {
+      "action": "精确提高基线",
+      "keys": "Ctrl+Alt+Shift+"
+    },
+    {
+      "action": "精确降低基线",
+      "keys": "Ctrl+Alt+Shift+"
+    },
+    {
+      "action": "增大段落行距",
+      "keys": "Alt+"
+    },
+    {
+      "action": "减小段落行距",
+      "keys": "Alt+"
+    },
+    {
+      "action": "精确增大段落行距",
+      "keys": "Ctrl+Alt+"
+    },
+    {
+      "action": "精确缩小段落行距",
+      "keys": "Ctrl+Alt+"
+    },
+    {
+      "action": "断行符",
+      "keys": "Shift+"
+    },
+    {
+      "action": "不间断空格",
+      "keys": "Alt+"
+    },
+    {
+      "action": "软连字符",
+      "keys": "Ctrl+Shift+-"
+    },
+    {
+      "action": "不间断连字符",
+      "keys": "Ctrl+Alt+-"
+    },
+    {
+      "action": "短连接号",
+      "keys": "Alt+-"
+    },
+    {
+      "action": "长连接号",
+      "keys": "Alt+Shift+-"
+    },
+    {
+      "action": "切换 Unicode",
+      "keys": "Alt+U"
+    },
+    {
+      "action": "旋转文档视图（关于光标）",
+      "keys": "Alt 同时使用鼠标滚轮"
+    },
+    {
+      "action": "旋转文档视图（关于中心）",
+      "keys": "Shift+Alt 同时使用鼠标滚轮"
+    },
+    {
+      "action": "提高文档视图旋转速度",
+      "keys": "Ctrl 同时旋转文档视图"
+    },
+    {
+      "action": "重置文档视图旋转",
+      "keys": "Ctrl+Alt+Shift+R"
+    },
+    {
+      "action": "放大",
+      "keys": "Ctrl+="
+    },
+    {
+      "action": "缩小",
+      "keys": "Ctrl+-"
+    },
+    {
+      "action": "缩放以适应",
+      "keys": "Ctrl+0（或双击“视图工具”图标）"
+    },
+    {
+      "action": "缩放至宽度",
+      "keys": "Alt+Shift+0（或双击“视图工具”图标）"
+    },
+    {
+      "action": "缩放至选取项",
+      "keys": "Ctrl+Alt+0（或双击“图层”面板缩略图）"
+    },
+    {
+      "action": "（缩放到）100%",
+      "keys": "Ctrl+1（或双击“缩放工具”图标）"
+    },
+    {
+      "action": "（缩放到）200%",
+      "keys": "Ctrl+2"
+    },
+    {
+      "action": "（缩放到）400%",
+      "keys": "Ctrl+3"
+    },
+    {
+      "action": "（缩放到）800%",
+      "keys": "Ctrl+4"
+    },
+    {
+      "action": "（缩放到）实际大小",
+      "keys": "Ctrl+8"
+    },
+    {
+      "action": "（缩放到）像素大小",
+      "keys": "Ctrl+9"
+    },
+    {
+      "action": "热键缩放",
+      "keys": "+Ctrl-拖动"
+    },
+    {
+      "action": "热键放大",
+      "keys": "+Ctrl-单击"
+    },
+    {
+      "action": "热键缩小",
+      "keys": "+Alt-单击"
+    },
+    {
+      "action": "热键放大选取框",
+      "keys": "+Alt-拖动"
+    },
+    {
+      "action": "垂直向上/向下滚动",
+      "keys": "鼠标滚轮"
+    },
+    {
+      "action": "水平向左/向右滚动",
+      "keys": "Shift+鼠标滚轮"
+    },
+    {
+      "action": "显示标尺",
+      "keys": "Ctrl+R"
+    },
+    {
+      "action": "显示参考线",
+      "keys": "Ctrl+;"
+    },
+    {
+      "action": "显示网格",
+      "keys": "Ctrl+'"
+    },
+    {
+      "action": "网格平面循环",
+      "keys": "'"
+    },
+    {
+      "action": "像素视图模式",
+      "keys": "Ctrl+Alt+Y"
+    },
+    {
+      "action": "像素 (Retina) 视图模式",
+      "keys": "Ctrl+Alt+Shift+Y"
+    },
+    {
+      "action": "最近使用的线框模式（外形或 X 射线）切换",
+      "keys": "CtrlY"
+    },
+    {
+      "action": "切换拆分视图",
+      "keys": ","
+    },
+    {
+      "action": "切换至下一视图",
+      "keys": "`"
+    },
+    {
+      "action": "剪切到画布",
+      "keys": "\\"
+    },
+    {
+      "action": "隔离对象",
+      "keys": "Alt-单击“图层”面板缩略图"
+    },
+    {
+      "action": "全选",
+      "keys": "Ctrl+A"
+    },
+    {
+      "action": "取消选择",
+      "keys": "Ctrl+D"
+    },
+    {
+      "action": "反转像素选择",
+      "keys": "Ctrl+Shift+I"
+    },
+    {
+      "action": "选择下一项",
+      "keys": "Ctrl+Alt+]"
+    },
+    {
+      "action": "选择上一项",
+      "keys": "Ctrl+Alt+["
+    },
+    {
+      "action": "选择父项",
+      "keys": "Ctrl+"
+    },
+    {
+      "action": "微移选取项1",
+      "keys": "箭头键"
+    },
+    {
+      "action": "修改后的微移选取项1",
+      "keys": "Shift+箭头键"
+    },
+    {
+      "action": "来自图层的选取项",
+      "keys": "Ctrl-单击“图层”面板缩略图"
+    },
+    {
+      "action": "来自图层的选取项光度",
+      "keys": "Ctrl+Shift-单击“图层”面板缩略图"
+    },
+    {
+      "action": "添加到对象选取项/从对象选取项中移除 （通过单击对象）",
+      "keys": "Shift-单击（移动工具）"
+    },
+    {
+      "action": "添加到对象选取项/从对象选取项中移除（选取框完全包围对象时）",
+      "keys": "Shift-拖动（移动工具）"
+    },
+    {
+      "action": "添加到对象选取项（选取框与对象部分交叉时）",
+      "keys": "用鼠标左键拖动，然后按住鼠标右键（移动工具）"
+    },
+    {
+      "action": "添加到像素选取项",
+      "keys": "Ctrl+Alt-拖动（选取框和徒手选取工具）"
+    },
+    {
+      "action": "从像素选取项中删除",
+      "keys": "Alt-拖动（选取框和徒手选取工具）"
+    },
+    {
+      "action": "显示/隐藏 Studio",
+      "keys": "Ctrl+Shift+H"
+    },
+    {
+      "action": "显示/隐藏工具栏",
+      "keys": "Ctrl+Alt+T"
+    },
+    {
+      "action": "下一个混合模式",
+      "keys": "Shift+="
+    },
+    {
+      "action": "上一个混合模式",
+      "keys": "Shift+-"
+    },
+    {
+      "action": "正常",
+      "keys": "Alt+Shift+N"
+    },
+    {
+      "action": "暗化",
+      "keys": "Alt+Shift + K"
+    },
+    {
+      "action": "正片叠底",
+      "keys": "Alt+Shift+M"
+    },
+    {
+      "action": "颜色加深",
+      "keys": "Alt+Shift + B"
+    },
+    {
+      "action": "淡化",
+      "keys": "Alt+Shift+G"
+    },
+    {
+      "action": "屏幕",
+      "keys": "Alt+Shift+S"
+    },
+    {
+      "action": "颜色淡化",
+      "keys": "Alt+Shift+D"
+    },
+    {
+      "action": "覆盖",
+      "keys": "Alt+Shift + O"
+    },
+    {
+      "action": "柔光",
+      "keys": "Alt+Shift + F"
+    },
+    {
+      "action": "硬光",
+      "keys": "Alt+Shift+H"
+    },
+    {
+      "action": "艳光",
+      "keys": "Alt+Shift+V"
+    },
+    {
+      "action": "线性光",
+      "keys": "Alt+Shift + J"
+    },
+    {
+      "action": "点光",
+      "keys": "Alt+Shift+Z"
+    },
+    {
+      "action": "实色混合",
+      "keys": "Alt+Shift+L"
+    },
+    {
+      "action": "差异",
+      "keys": "Alt+Shift+E"
+    },
+    {
+      "action": "排除",
+      "keys": "Alt+Shift + X"
+    },
+    {
+      "action": "色相",
+      "keys": "Alt+Shift + U"
+    },
+    {
+      "action": "饱和度",
+      "keys": "Alt+Shift+T"
+    },
+    {
+      "action": "颜色",
+      "keys": "Alt+Shift+C"
+    },
+    {
+      "action": "光度",
+      "keys": "Alt+Shift+Y"
+    },
+    {
+      "action": "设置（或首选项）",
+      "keys": "Ctrl+,"
+    },
+    {
+      "action": "曲线（调整）",
+      "keys": "Ctrl+M"
+    },
+    {
+      "action": "黑白（调整）",
+      "keys": "Ctrl+Alt+Shift+B"
+    },
+    {
+      "action": "切换全屏显示",
+      "keys": "CtrlCtrlF"
+    },
+    {
+      "action": "隐藏工作空间",
+      "keys": "CtrlH"
+    },
+    {
+      "action": "隐藏其他（应用）",
+      "keys": "AltCtrlH"
+    }
+  ]
+}

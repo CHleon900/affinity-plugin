@@ -397,6 +397,9 @@ mod toolwatch {
     static AT: AtomicU32 = AtomicU32::new(0);
     static HITS: AtomicU32 = AtomicU32::new(0);
     static ACCEPT: AtomicU32 = AtomicU32::new(0);
+    static LAST_COMBO: Mutex<String> = Mutex::new(String::new());
+    static COMBO_AT: AtomicU32 = AtomicU32::new(0);
+    static COMBO_HITS: AtomicU32 = AtomicU32::new(0);
     static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
     // 自学习：顶部 ContextBarHost 的控件签名 → 工具名。只存最后一枚键与签名，不存内容。
     static LAST_SIG: Mutex<String> = Mutex::new(String::new());
@@ -468,6 +471,30 @@ mod toolwatch {
             return;
         }
         HITS.fetch_add(1, Ordering::Relaxed);
+        // R6 全量快捷键回显：带 Ctrl/Alt/Shift 的组合键不猜命令，原样报给前端查官方表。
+        let ctrl = unsafe { (GetAsyncKeyState(0x11) as u16 & 0x8000) != 0 };
+        let alt = unsafe { (GetAsyncKeyState(0x12) as u16 & 0x8000) != 0 };
+        let shift = unsafe { (GetAsyncKeyState(0x10) as u16 & 0x8000) != 0 };
+        if ctrl || alt || shift {
+            let forced = std::env::var("AFF_TOOL_FORCE").map(|v| v == "1").unwrap_or(false);
+            if forced || host_is_affinity() {
+                if !forced && caret_in_focus() { return; }
+                if let Some(combo) = combo_name(vk, ctrl, alt, shift) {
+                    let now = unsafe { GetTickCount() };
+                    if now.wrapping_sub(COMBO_AT.load(Ordering::SeqCst)) > 180 {
+                        COMBO_AT.store(now, Ordering::SeqCst);
+                        *LAST_COMBO.lock().unwrap() = combo.clone();
+                        COMBO_HITS.fetch_add(1, Ordering::Relaxed);
+                        crate::win_anchor::log(&format!("COMBO {}", combo));
+                        if let Some(app) = APP.get() {
+                            use tauri::Emitter;
+                            let _ = app.emit("key-combo", combo);
+                        }
+                    }
+                }
+            }
+            return;
+        }
         if !(0x41..=0x5A).contains(&vk) { return; }
         if name(vk).is_empty() { return; }
         if modifier_down() { return; }
@@ -482,6 +509,35 @@ mod toolwatch {
             [0x10, 0x11, 0x12, 0x5B, 0x5C].iter()
                 .any(|k| (GetAsyncKeyState(*k) as u16 & 0x8000) != 0)
         }
+    }
+
+    /// 组合键的可读名字，顺序与官方表规范序一致：Ctrl + Alt + Shift + 主键。
+    fn combo_name(vk: u32, ctrl: bool, alt: bool, shift: bool) -> Option<String> {
+        let key = match vk {
+            0x41..=0x5A => char::from_u32(vk).unwrap().to_string(),
+            0x30..=0x39 => char::from_u32(vk).unwrap().to_string(),
+            0xBD => "-".into(), 0xBB => "=".into(), 0xBC => ",".into(),
+            0xBE => ".".into(), 0xBF => "/".into(), 0xDB => "[".into(),
+            0xDD => "]".into(), 0xBA => ";".into(), 0xDE => "'".into(),
+            0xC0 => "`".into(), 0xDC => "\\".into(), 0x20 => "Space".into(),
+            0x24 => "Home".into(), 0x23 => "End".into(),
+            0x21 => "PgUp".into(), 0x22 => "PgDn".into(),
+            0x25 => "Left".into(), 0x26 => "Up".into(),
+            0x27 => "Right".into(), 0x28 => "Down".into(),
+            _ => return None,
+        };
+        let mut s = String::new();
+        if ctrl { s.push_str("Ctrl+"); }
+        if alt { s.push_str("Alt+"); }
+        if shift { s.push_str("Shift+"); }
+        s.push_str(&key);
+        Some(s)
+    }
+
+    pub fn combo_state() -> serde_json::Value {
+        let last = LAST_COMBO.lock().unwrap().clone();
+        let age = if last.is_empty() { 0 } else { unsafe { GetTickCount() }.wrapping_sub(COMBO_AT.load(Ordering::SeqCst)) };
+        serde_json::json!({ "last": last, "age": age, "hits": COMBO_HITS.load(Ordering::Relaxed) })
     }
 
     fn host_is_affinity() -> bool {
@@ -1544,7 +1600,8 @@ fn host_state() -> serde_json::Value {
                            "foreground": foreground, "pid": aff_pid,
                            "idle_ms": win_anchor::idle_ms(),
                            "tool": tool, "tool_hits": hits, "tool_accept": acc,
-                           "sig": sig["sig"], "sig_age": sig["sig_age"], "learn_count": sig["learn_count"] })
+                           "sig": sig["sig"], "sig_age": sig["sig_age"], "learn_count": sig["learn_count"],
+                           "combo": toolwatch::combo_state() })
 }
 
 /// 自测用：把「当前工具」设成某个字母（等价于用户在 Affinity 里按了这个工具键）。

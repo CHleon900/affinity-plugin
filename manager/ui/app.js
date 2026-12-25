@@ -43,6 +43,7 @@ async function expand() {
     document.body.classList.add('expanded');
     panel.hidden = false;
     loadPlugins();
+    if (window.AffShortcuts) window.AffShortcuts.load();
     pollStatus();
     pollDaemon();
     hintIdle();
@@ -105,13 +106,13 @@ window.addEventListener('keydown', (e) => {
     if (expanded) { collapse(); return; }
   }
   if (!expanded || e.ctrlKey || e.altKey || e.metaKey) return;
-  if (e.key === '1' || e.key === '2' || e.key === '3') {
-    switchTab({ 1: 'plugins', 2: 'fx', 3: 'settings' }[e.key]);
+  if (typing) return;
+  if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+    switchTab({ 1: 'plugins', 2: 'fx', 3: 'settings', 4: 'keys' }[e.key]);
     e.preventDefault();
     return;
   }
   if (!document.querySelector('.tab.active[data-tab="fx"]')) return;
-  if (typing) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     // 两列样本卡：上下跳一行（±2），左右跳一格（±1）
     const step = e.key === 'ArrowDown' ? 2 : e.key === 'ArrowUp' ? -2 : e.key === 'ArrowRight' ? 1 : -1;
@@ -156,6 +157,7 @@ document.querySelectorAll('.tab[data-tab]').forEach((btn) => {
     const fxst = $('fxStatus');
     if (fxst) { fxst.className = 'fx-status'; fxst.textContent = ''; }
     if (btn.dataset.tab === 'fx') loadFx();
+    if (btn.dataset.tab === 'keys' && window.AffShortcuts) window.AffShortcuts.render();
     hintIdle();
   });
 });
@@ -1410,7 +1412,8 @@ function idlePanelHint() {
     return ["滤镜库", ["←→↑↓=选滤镜", "空格=预览", "回车=挂到选区"]];
   }
   if (t === "settings") return ["设置", ["1/2/3=切页签", "Esc=收起面板"]];
-  return ["插件", ["1/2/3=切页签", "Esc=收起面板"]];
+  if (t === "keys") return ["快捷键", ["1/2/3/4=切页签", "Esc=收起面板"]];
+  return ["插件", ["1/2/3/4=切页签", "Esc=收起面板"]];
 }
 /* 宿主上下文：先看有没有文档，再看有没有选中，再看刚刚做了什么 */
 function hostHintBase() {
@@ -1450,20 +1453,18 @@ function toolNow() {
   if (!t || !t.name) return null;
   return t.age < 45000 ? t : null;
 }
-/* 该工具下最常用的键位 —— 只写官方快捷键表里查得到的，不猜 */
-function toolHints(name) {
-  if (/画笔|擦除|涂抹|克隆|修版|颜色替换|淡化/.test(name)) return ["[ ]=笔宽", "Ctrl+Z=撤销"];
-  if (/选框|徒手|选取画笔|钢笔/.test(name)) return ["Shift-单击=加选", "Ctrl+D=取消选择"];
-  if (name === "缩放" || name === "移动" || name === "视图") return ["Ctrl+0=适应", "Ctrl+1=100%"];
-  if (name === "文本") return ["Ctrl+Z=撤销", "Esc=取消"];
-  if (name === "形状") return ["U=换形状", "Ctrl+Z=撤销"];
-  return ["Ctrl+Z=撤销", "Ctrl+0=适应"];
-}
-/* 把「当前工具」摆到最前面（CAD 那样先显示当前命令，再显示它的键位） */
+/* 键位全部查官方表（R6：data/shortcuts.json 505 条）；当前工具或刚按的组合键排在提示条最前 */
 function withTool(ctx, items) {
+  const S = window.AffShortcuts;
+  if (S) {
+    const ch = S.comboHint();
+    if (ch) return [hintText(ch, 30), items.slice(0, 2)];
+  }
   const t = toolNow();
   if (!t) return [ctx, items];
-  return [hintText(t.name + " · " + ctx, 30), toolHints(t.name).concat([HINT_PLUGIN])];
+  const hints = S ? S.toolHints(t.name) : ["Ctrl+Z=撤销", "Ctrl+0=适应"];
+  if (S && S.setTool(t) && activeTab() === 'keys') S.render();
+  return [hintText(t.name + " · " + ctx, 30), hints.concat([HINT_PLUGIN])];
 }
 function hostHint() { return withTool.apply(null, hostHintBase()); }
 
@@ -1510,7 +1511,15 @@ function hintIdle() {
 }
 function startHintTicker() {
   if (hintTick) return;
+  if (window.AffShortcuts) window.AffShortcuts.load();
   try { TA.event.listen("tool-changed", () => { hintAt = 0; hintHold = 0; refreshHint(); }); } catch (_) {}
+  try { TA.event.listen("key-combo", (ev) => {
+    const S = window.AffShortcuts;
+    if (S) S.setCombo(ev && ev.payload);
+    hintHold = 0;
+    refreshHint();
+    if (activeTab() === "keys" && S) S.render();
+  }); } catch (_) {}
   refreshHint();
   hintTick = setInterval(() => { refreshHint(); }, 800);
 }

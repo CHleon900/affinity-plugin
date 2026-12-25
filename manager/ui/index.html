@@ -26,6 +26,7 @@
       <button class="tab active" data-tab="plugins" role="tab"><span>插件</span></button>
       <button class="tab" data-tab="fx" role="tab"><span>滤镜库</span></button>
       <button class="tab" data-tab="settings" role="tab"><span>设置</span></button>
+      <button class="tab" data-tab="keys" role="tab"><span>快捷键</span></button>
       <button class="tab menu" id="menuBtn" title="收起" aria-label="收起">⋯</button>
     </header>
 
@@ -96,6 +97,23 @@
         </header>
         <div id="settingsList" class="set-list"></div>
       </section>
+      <section class="pane" data-pane="keys">
+        <header class="pane-head">
+          <span class="ph-cn">快捷键</span>
+          <span class="ph-meta" id="scCount"></span>
+        </header>
+        <div class="sc-bar">
+          <button class="sc-chip active" data-scope="all" type="button">全部</button>
+          <button class="sc-chip" data-scope="photo" type="button">照片</button>
+          <button class="sc-chip" data-scope="design" type="button">设计</button>
+          <button class="sc-chip" id="scToolChip" type="button" hidden>当前工具</button>
+        </div>
+        <label class="sc-search">
+          <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.6" cy="6.6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9.8 9.8L14 14" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input id="scSearch" type="search" placeholder="搜命令或按键" autocomplete="off" spellcheck="false">
+        </label>
+        <div id="scList" class="sc-list"><div class="dim">读取官方快捷键表…</div></div>
+      </section>
     </main>
 
     <div id="hintBar" class="hint-bar" aria-hidden="true">
@@ -123,6 +141,7 @@
   </div>
   <div id="dropToast" hidden role="status"></div>
 
+<script src="shortcuts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
