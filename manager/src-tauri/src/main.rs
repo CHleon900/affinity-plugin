@@ -1915,10 +1915,10 @@ mod hotkey {
     static WANT: AtomicBool = AtomicBool::new(false);
     static ENABLED: AtomicBool = AtomicBool::new(false);
 
-    const HOTKEY_ID: i32 = 0x4146;
     const MOD_ALT: u32 = 0x0001;
     const MOD_CONTROL: u32 = 0x0002;
     const MOD_NOREPEAT: u32 = 0x4000;
+    const HOTKEY_ID: i32 = 0x4146;
     const VK_P: u32 = 0x50;
     const WM_HOTKEY: u32 = 0x0312;
     const PM_REMOVE: u32 = 0x0001;

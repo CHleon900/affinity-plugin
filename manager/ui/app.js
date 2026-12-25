@@ -1354,7 +1354,6 @@ $("fxpCancel").addEventListener("click", () => fxpCancel());
    不轮播。判据只有一条：现在这个状态，用户接下来最可能要按哪几个键。
    数据源两条：host_state（宿主在不在 / 前台 / 最小化，Rust 直读 Win32）+ affinity_status（文档 / 选中 / 上一步）。
    面板收起 → 显示宿主上下文；面板展开 → 显示面板上下文；显式动作的提示用 hold 挡 ticker 几秒。 */
-const HINT_PLUGIN = "Ctrl+Alt+P=插件面板";
 const KIND_CN = { raster: "像素层", filter: "滤镜层", curve: "曲线", text: "文本", image: "图像", group: "组", node: "图层" };
 let hintSig = "";
 let hintAt = 0;
@@ -1414,14 +1413,16 @@ function idlePanelHint() {
   return ["插件", ["1/2/3=切页签", "Esc=收起面板"]];
 }
 /* 宿主上下文：先识别「当前正在做什么操作」，再按操作语义从 505 官方表取键位（R5 CAD 式随操作变化） */
+function opHintsFor(text) {
+  const S = window.AffShortcuts;
+  return S ? S.opHints(text) : ["Ctrl+Z=撤销", "Ctrl+0=适应"];
+}
 function hostHintBase() {
   const st = affSt;
-  const S = window.AffShortcuts;
-  const op = (text) => S ? S.opHints(text, { pluginKeys: [HINT_PLUGIN] }) : ["Ctrl+Z=撤销", "Ctrl+0=适应", HINT_PLUGIN];
-  if (!st || st.ok === false) return ["Affinity", op("文档")];
+  if (!st || st.ok === false) return ["Affinity", opHintsFor("文档")];
   const docs = st.documents || [];
   const cur = docs.filter((d) => d.uuid === st.current)[0] || docs[0];
-  if (!cur) return ["没有打开文档", op("文档")];
+  if (!cur) return ["没有打开文档", opHintsFor("文档")];
   const title = hintText(String(cur.title || "未命名").replace(/\.[A-Za-z0-9]+$/, ""), 12);
   const now = Date.now();
   const opSig = cur.hist > 0 ? cur.hist + "|" + (cur.undo || "") : "";
@@ -1434,7 +1435,7 @@ function hostHintBase() {
   const toolName = (hostSt && hostSt.tool && hostSt.tool.name) || "";
   if (lastOp && now - lastOpAt < 6000) {
     const d = hintText(lastOp.slice(lastOp.indexOf("|") + 1), 14);
-    return ["刚做 " + (d || "一步操作"), op(d + " " + toolName)];
+    return ["刚做 " + (d || "一步操作"), opHintsFor(d + " " + toolName)];
   }
   if (cur.selectedCount > 0) {
     const k = KIND_CN[cur.selKind] || "图层";
@@ -1442,9 +1443,9 @@ function hostHintBase() {
       ? title + " · " + k + " " + cur.selection.w + "×" + cur.selection.h
       : title + " · " + k + (cur.selDesc ? " " + hintDesc(cur.selDesc) : "");
     const opText = k + " " + hintDesc(cur.selDesc || "") + " " + toolName;
-    return [hintText(ctx, 26), op(opText)];
+    return [hintText(ctx, 26), opHintsFor(opText)];
   }
-  return [title + " · 未选中图层", op("文档 " + toolName)];
+  return [title + " · 未选中图层", opHintsFor("文档 " + toolName)];
 }
 /* 当前工具：Rust 侧 toolwatch 从键盘推断（只在 Affinity 前台、无修饰键、焦点无文本光标时认单字母）。 */
 function toolNow() {
@@ -1461,7 +1462,7 @@ function withTool(ctx, items) {
   }
   const t = toolNow();
   if (!t) return [ctx, items];
-  const hints = S ? S.opHints(t.name + " " + ctx, { pluginKeys: [HINT_PLUGIN] }) : ["Ctrl+Z=撤销", "Ctrl+0=适应", HINT_PLUGIN];
+  const hints = opHintsFor(t.name + " " + ctx);
   if (S) S.setTool(t);
   return [hintText(t.name + " · " + ctx, 30), hints];
 }

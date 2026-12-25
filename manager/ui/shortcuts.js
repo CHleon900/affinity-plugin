@@ -72,6 +72,35 @@
     const label = LABEL[rawKey] || (r.action.length > 8 ? r.action.slice(0, 7) + '…' : r.action);
     return shortKey(rawKey) + '=' + label;
   }
+  /* 全 505 条都参与按操作匹配：长片段命中优先，不再只用 OP_RULES 里手挑的几十个键 */
+  function officialMatches(opText, limit) {
+    const s = String(opText || '').toLowerCase().replace(/&gt;/g, '>').replace(/&lt;/g, '<');
+    if (!s) return [];
+    const src = data.photo.concat(data.design);
+    const scored = [];
+    for (const r of src) {
+      const act = String(r.action || '').toLowerCase().replace(/&gt;/g, '>').replace(/&lt;/g, '<');
+      if (act.length < 2) continue;
+      let score = 0;
+      for (let n = 2; n <= Math.min(4, act.length); n++) {
+        for (let i = 0; i + n <= act.length; i++) {
+          if (s.indexOf(act.slice(i, i + n)) >= 0) score += n * n;
+        }
+      }
+      if (score > 0) scored.push({ r: r, score: score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const out = [], seen = {};
+    for (const hit of scored) {
+      const k = norm(hit.r.keys);
+      if (!k || seen[k]) continue;
+      seen[k] = 1;
+      const act = hit.r.action.length > 8 ? hit.r.action.slice(0, 7) + '…' : hit.r.action;
+      out.push(shortKey(hit.r.keys) + '=' + act);
+      if (out.length >= (limit || 4)) break;
+    }
+    return out;
+  }
   function opHints(opText, opts) {
     const o = opts || {};
     const max = o.max || 2;
@@ -84,8 +113,12 @@
       if (line) { seen[n] = 1; out.push(line); }
     };
     for (const r of hits) for (const k of r.keys) if (out.length < max) add(k);
+    for (const line of officialMatches(opText, max)) {
+      if (out.length >= max) break;
+      const n = norm(line.slice(0, line.indexOf('=')));
+      if (!seen[n]) { seen[n] = 1; out.push(line); }
+    }
     if (!out.length) { add('Ctrl+Z'); add(ZOOM_KEYS[0]); }
-    for (const extra of (o.pluginKeys || [])) out.push(extra);
     return out;
   }
 
@@ -155,7 +188,7 @@
   }
   window.AffShortcuts = {
     load, count, rows, norm, shortKey, findByNormKey, toolMatches, toolHints,
-    setCombo, comboHint, classifyOp, opHints, setTool: (t) => {
+    setCombo, comboHint, classifyOp, opHints, officialMatches, setTool: (t) => {
       const changed = (currentTool && currentTool.name) !== (t && t.name);
       currentTool = t;
       return changed;
