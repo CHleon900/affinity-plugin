@@ -8,6 +8,12 @@
   --faint: #8C8373;
   --orange: #C2662F;
   --orange-hi: #D75831;
+  /* 孤星界面层：卡纸取纸区间中暗端、卡内暖黑、图标亮支 */
+  --card: #EDE6D2;
+  --card-2: #F0E8DC;
+  --card-ink: #100A04;
+  --icon: #D75831;
+  --icon-2: #E07E47;
   --gold: #CABB89;
   --teal: #5C7F71;
   --line: rgba(21, 19, 15, .28);
@@ -131,7 +137,7 @@ body.expanded #panel { display: flex; }
   content: "";
   position: absolute;
   top: 0; left: 0; right: 0; height: 4px;
-  background-image: repeating-linear-gradient(to right, rgba(21, 19, 15, .26) 0 1px, transparent 1px 9px);
+  background-image: repeating-linear-gradient(to right, rgba(21, 19, 15, .26) 0 1px, transparent 1px 6px);
   opacity: .55;
   pointer-events: none;
 }
@@ -139,7 +145,7 @@ body.expanded #panel { display: flex; }
   content: "";
   position: absolute;
   top: 0; right: 0; bottom: 0; width: 4px;
-  background-image: repeating-linear-gradient(to bottom, rgba(21, 19, 15, .2) 0 1px, transparent 1px 8px);
+  background-image: repeating-linear-gradient(to bottom, rgba(21, 19, 15, .2) 0 1px, transparent 1px 6px);
   opacity: .45;
   pointer-events: none;
 }
@@ -260,7 +266,7 @@ body.expanded #panel { display: flex; }
 .mini.icon { width: 20px; height: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .mini.icon svg { display: block; }
 .d-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 6px 0 0; padding: 5px 8px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); font: inherit; font-size: 11px; letter-spacing: .02em; cursor: pointer; }
-.d-go:hover { border-color: var(--orange); color: var(--orange); }
+.d-go:hover { border-color: var(--ink); color: var(--ink); }
 .d-go-n { font-family: var(--mono); font-size: 9px; color: var(--muted); }
 .set-keys { display: flex; gap: 3px; margin-top: 3px; }
 .set-keys kbd { font-family: var(--mono); font-size: 9px; line-height: 13px; padding: 0 4px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); }
@@ -316,7 +322,7 @@ body.expanded #panel { display: flex; }
 .field input[type=number] { flex: 0 0 56px; width: 56px; }
 .d-actions { display: flex; gap: 4px; margin-top: 2px; }
 .d-actions .mini { margin-left: 0; padding: 5px 8px; font-size: 10px; }
-.d-actions .danger { color: var(--orange-hi); border-color: rgba(215, 88, 49, .5); }
+.d-actions .danger { color: #802520; border-color: rgba(128, 37, 32, .45); }
 
 /* settings page */
 .set-list { display: flex; flex-direction: column; }
@@ -327,7 +333,7 @@ body.expanded #panel { display: flex; }
 .set-name { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .set-desc { font-size: 9px; line-height: 1.4; color: var(--muted); margin-top: 1px; }
 .set-btn { flex: 0 0 auto; font: inherit; font-size: 10px; line-height: 16px; padding: 1px 7px; border: 1px solid var(--line); background: var(--paper-3); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
-.set-btn:hover { border-color: var(--orange); color: var(--orange); }
+.set-btn:hover { border-color: var(--ink); color: var(--ink); }
 .switch { position: relative; flex: 0 0 30px; width: 30px; height: 16px; border: 1px solid rgba(21,19,15,.18); background: rgba(21,19,15,.05); }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--muted); transition: transform 150ms cubic-bezier(.22,1,.36,1), background 150ms; }
 .switch:hover { border-color: rgba(21,19,15,.34); }
@@ -567,10 +573,10 @@ body.expanded #panel { display: flex; }
 .plate-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .plate-name { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plate-sub { font-family: var(--mono); font-size: 9px; letter-spacing: .03em; color: var(--muted); }
-.plate-main:hover .plate-name { color: var(--orange); }
+.plate-main:hover .plate-name { color: var(--card-ink); text-decoration: underline; text-underline-offset: 2px; }
 .plate-state { flex: 0 0 auto; font-size: 10px; color: var(--faint); letter-spacing: .04em; }
 .plate-add { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border: 1px dashed var(--line); color: var(--muted); font-size: 11px; letter-spacing: .06em; }
-.plate-add:hover { border-color: var(--orange); color: var(--orange); }
+.plate-add:hover { border-color: var(--ink); color: var(--ink-2); }
 .plate-add svg { display: block; }
 .d-hero .item-ic { flex-basis: 34px; width: 34px; height: 34px; }
 .d-hero .item-ic svg { width: 21px; height: 21px; }
@@ -618,7 +624,7 @@ body.expanded #panel { display: flex; }
 .set-cell + .set-cell { border-left: 1px solid var(--line-soft); padding-left: 10px; }
 .set-cell .set-name { font-size: 11.5px; font-weight: 600; letter-spacing: .01em; flex: 1 1 auto; min-width: 0; }
 .set-btn { flex: 0 0 auto; font: inherit; font-size: 10px; line-height: 16px; padding: 2px 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
-.set-btn:hover { border-color: var(--orange); color: var(--orange); }
+.set-btn:hover { border-color: var(--ink); color: var(--ink); }
 
 /* 参数页：取景框四角 + 带填充与刻度的滑杆 */
 .fxp-head .ph-cn { font-size: 15px; }
@@ -633,3 +639,99 @@ body.expanded #panel { display: flex; }
 .np-range::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4.5px; background: var(--ink); border: 1px solid var(--paper); box-shadow: 0 0 0 1px var(--ink); border-radius: 50%; }
 .fxp-actions { gap: 8px; }
 .fxp-actions .mini { min-width: 64px; height: 30px; font-size: 12px; }
+
+/* ================= 2026-12-25 孤星视觉系统 v1.14 · 界面层校准 ================= */
+/* 卡片五件套：斜切角（右下 8px 直线，不圆角）+ 青橙双色细边（只描上缘，青短橙长）
+   + 橙环图标 + 右上微上标（真口径）+ 粗黑斜体英文标签。缺一件就退化成通用卡片。 */
+.plate, .fx-tile, .set-card {
+  background: var(--card);
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+.plate::before, .fx-tile::before, .set-card::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 1px; background: var(--icon); z-index: 2;
+}
+.plate::after, .fx-tile::after, .set-card::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 22%; height: 1px; background: var(--teal); z-index: 3;
+}
+.plate { display: flex; padding: 11px 10px 10px; }
+.plate.is-off { background: var(--card-2); opacity: .74; }
+/* 图标：整枚 SVG 自带 48/50 实心橙盘，孔是真空（透出卡纸），不再用橙底圆 + 纸色块叠 */
+.plate-ic { background: transparent; box-shadow: 0 0 0 3px var(--card), 0 0 0 4px rgba(194, 102, 47, .40); }
+.plate-ic svg { width: 34px; height: 34px; color: var(--icon); }
+.plate.is-off .plate-ic { box-shadow: 0 0 0 3px var(--card-2), 0 0 0 4px rgba(16, 10, 4, .16); }
+.plate.is-off .plate-ic svg { color: #B4A78C; }
+.d-hero .item-ic { background: transparent; box-shadow: none; width: 36px; height: 36px; }
+.d-hero .item-ic svg { width: 34px; height: 34px; color: var(--icon); }
+.plate-name { color: var(--card-ink); letter-spacing: .01em; }
+.plate-sub { font-size: 8px; letter-spacing: .16em; color: rgba(16, 10, 4, .60); text-transform: uppercase; }
+.plate-mark, .fx-tile-mark, .set-en {
+  position: absolute; font-family: var(--mono); font-size: 6.5px; line-height: 1; letter-spacing: .20em;
+  color: var(--muted); text-transform: uppercase; pointer-events: none;
+}
+.plate-mark { right: 46px; top: 5px; }
+.plate-en {
+  position: absolute; right: 46px; bottom: 5px; font: italic 700 7.5px/1 var(--sans);
+  letter-spacing: .12em; text-transform: uppercase; color: #8E4A22; pointer-events: none;
+}
+.fx-tile { padding: 9px 9px 8px; }
+.fx-tile-t { color: var(--card-ink); }
+.fx-tile-e { font: italic 700 8px/1.2 var(--sans); letter-spacing: .10em; text-transform: uppercase; color: #8E4A22; }
+.fx-tile-mark { top: 4px; right: 6px; }
+.fx-tile.sel { background: var(--ink); }
+.fx-tile.sel .fx-tile-t { color: var(--paper); }
+.fx-tile.sel .fx-tile-e { color: var(--gold); }
+.fx-tile.sel::before { background: var(--gold); }
+.set-card { padding: 10px 11px 11px; }
+.set-card .set-name { color: var(--card-ink); }
+.set-en { right: 12px; top: 9px; }
+/* 标题层：显示级紧字距 / 铭文级超宽字距 —— 二者是不同层级 */
+.ph-cn { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.ph-meta { font-family: var(--mono); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.set-cap { font-family: var(--mono); font-size: 8px; letter-spacing: .22em; text-transform: uppercase; color: rgba(16, 10, 4, .55); }
+/* 主操作用墨底：橙只留给仪器与当前状态，避免橙色贬值 */
+.mini.solid, #connectBtn, #startBtn { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mini.icon { width: 22px; height: 20px; color: var(--ink-2); }
+.mini.icon:hover { color: var(--orange); }
+.mini.icon svg { width: 16px; height: 16px; }
+.plate-add { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+
+/* 修正：卡片必须是定位上下文，否则 .set-en / 微上标会按 #view 定位飘到页头 */
+.plate, .fx-tile, .set-card { position: relative; }
+/* 开关：小尺寸下圆 knob 会糊成橙块 → 改方形拨块，几何与孤星一致（1px 边 + 实心方块） */
+.switch { flex: 0 0 34px; width: 34px; height: 18px; border-radius: 0; border: 1px solid rgba(21, 19, 15, .30); background: transparent; }
+.switch::after { width: 10px; height: 10px; border-radius: 0; left: 3px; top: 3px; background: var(--ink-2); }
+.switch.on { border-color: var(--orange); background: rgba(194, 102, 47, .10); }
+.switch.on::after { background: var(--orange); transform: translateX(18px); }
+.switch:hover { border-color: rgba(21, 19, 15, .52); }
+/* 空状态条不占位（原本在列表底部留一条灰长条，看着像坏掉） */
+#fxStatus:empty { display: none; }
+
+/* 工具图标与插件图标同一族：都是橙盘 + 纸色负空间（不是墨块） */
+.mini.icon { color: var(--icon); }
+.mini.icon:hover { color: var(--orange-hi); }
+/* 英文标签：粗黑斜体（中文绝不用斜体，见 .zh） */
+.set-en { font: italic 700 7.5px/1 var(--sans); letter-spacing: .12em; color: #8E4A22; }
+.fx-tile-e.zh { font: 500 8.5px/1.25 var(--sans); font-style: normal; text-transform: none; letter-spacing: .02em; color: var(--muted); }
+.fx-tile.sel .fx-tile-e.zh { color: rgba(245, 237, 220, .72); }
+
+/* 不可用的主操作：不是灰块，是虚线空槽（仪器待插入态） */
+.mini.solid:disabled, .mini.solid[disabled] { background: transparent; border: 1px dashed var(--line); color: var(--faint); cursor: default; }
+
+/* 开关重做：ON=实橙轨+纸色拨块，OFF=描边空轨+墨色拨块（两态一眼可分，不靠灰度差） */
+.switch { flex: 0 0 34px; width: 34px; height: 18px; border: 1px solid rgba(21,19,15,.32); background: transparent; }
+.switch::after { left: 2px; top: 2px; width: 12px; height: 12px; background: var(--ink-2); transition: transform 150ms cubic-bezier(.22,1,.36,1), background 150ms; }
+.switch.on { border-color: var(--orange); background: var(--orange); }
+.switch.on::after { background: var(--paper); transform: translateX(16px); }
+.switch:hover { border-color: rgba(21,19,15,.55); }
+.switch.on:hover { border-color: var(--orange-hi); background: var(--orange-hi); }
+/* 状态条上的主操作要反色（纸底墨字），否则在墨底上读不出按钮边界 */
+#connectBtn, #startBtn { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+#connectBtn:hover, #startBtn:hover { background: var(--gold); color: var(--ink); }
+.mini.solid { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* 页脚三色窄带 = 贴边彩色装饰，按禁令改为一条发丝线 */
+#band { flex: 0 0 1px; height: 1px; background: var(--line); }
+#band i { display: none; }
+.set-cap { text-transform: none; }
+
+.plate-sub { text-transform: none; }

@@ -229,13 +229,15 @@ function el(tag, cls, text) {
 
 /* 仪表式图标：实心块 + 挖孔（非线性图标） */
 const ICONS = {
-  filter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5EDDC" fill-rule="evenodd" d="M2 3h20v3.4L14.2 14.3V21L9.8 23v-8.7L2 6.4V3Zm10 3.3L8.2 7h7.6L12 6.3Z"/></svg>',
-  cutout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5EDDC" fill-rule="evenodd" d="M4 4h12l4 4v12H4V4Zm3 3v2.2h2.2V7H7Zm4.8 0v2.2H14V7h-2.2ZM7 12.8V15h2.2v-2.2H7Zm4.8 0V15H14v-2.2h-2.2ZM7 17v2.2h10V17H7Z"/></svg>',
-  'cutout-select': '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5EDDC" d="M5 2.6 19.5 11l-5.6 1.4L11 18.8 5 2.6Z"/><circle cx="13.8" cy="11.4" r="1.2" fill="#D75831"/></svg>',
-  hint: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5EDDC" fill-rule="evenodd" d="M2 5h20v14H2V5Zm3 3v2h2V8H5Zm3 0v2h2V8H8Zm3 0v2h2V8h-2Zm3 0v2h2V8h-2Zm4 0v2h2V8h-2ZM5 12v2h2v-2H5Zm3 0v2h8v-2H8Zm9 0v2h2v-2h-2Zm-12 2.6v2h14v-2H5Z"/></svg>',
-  bridge: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5EDDC" d="M8 2h2v4H8V2Zm6 0h2v4h-2V2ZM5 6h14v5a6 6 0 0 1-5 5.9V21h-4v-4.1A6 6 0 0 1 5 11V6Zm5 2v3h4V8h-4Z"/></svg>',
+  "fx.gallery": "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M20 22h60v56H20V22Z M32 34h36v32H32V34Z\"/></svg>",
+  filter: "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M20 22h60v14L62 62v16l-24 5V62L20 36Z\"/></svg>",
+  cutout: "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M34 16h12v38h38v12H34V16Z M66 84H54V46H16V34h50v50Z\"/></svg>",
+  "cutout-select": "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M28 28h44v44H28V28Z M38 38h24v24H38V38Z\"/></svg>",
+  hint: "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M18 30h64v40H18V30Z M26 38h10v8H26v-8Z M40 38h10v8H40v-8Z M54 38h10v8H54v-8Z M68 38h6v8h-6v-8Z M26 52h48v8H26v-8Z\"/></svg>",
+  bridge: "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M24 34h22v32H24V34Z M54 34h22v32H54V34Z\"/></svg>",
 };
-const iconFor = (it) => ICONS[it.kind] || ICONS[it.id] || ICONS.hint;
+const EN_TAG = { filter: 'Filter stack', cutout: 'Cutout engine', 'cutout-select': 'Cutout select', hint: 'Key hints', bridge: 'Pixel bridge', 'fx.gallery': 'Filter library', 'fx.filters': 'Filter stack', 'ps.bridge': 'Pixel bridge' };
+const iconFor = (it) => ICONS[it.kind] || ICONS[it.id] || ICONS.filter;
 
 let currentItems = [];
 let detailId = null;
@@ -259,9 +261,11 @@ function renderPlugins(data) {
     main.appendChild(ic);
     const txt = el('span', 'plate-txt');
     txt.appendChild(el('span', 'plate-name', it.name || it.id || '?'));
-    const sub = [KIND_NAMES[it.kind] || '', it.version ? 'v' + it.version : ''].filter(Boolean).join(' ');
+    const sub = KIND_NAMES[it.kind] || '';
     if (sub) txt.appendChild(el('span', 'plate-sub', sub));
     main.appendChild(txt);
+    plate.appendChild(el('span', 'plate-mark', (it.id || '').toUpperCase() + (it.version ? ' · ' + it.version : '')));
+    plate.appendChild(el('span', 'plate-en', EN_TAG[it.id] || EN_TAG[it.kind] || (it.id || '').toUpperCase()));
     main.title = [it.name || '', it.about || ''].filter(Boolean).join(' · ');
     main.setAttribute('aria-label', '打开 ' + (it.name || it.id || '') + ' 详情');
     main.addEventListener('click', () => openDetail(it));
@@ -764,6 +768,7 @@ function renderFx() {
       tile.dataset.fx = it.name;
       tile.appendChild(el('span', 'fx-tile-t', fxLabel(it.name)));
       tile.appendChild(el('span', 'fx-tile-e', it.name));
+      if (it.gadget) tile.appendChild(el('span', 'fx-tile-mark', String(it.gadget).toUpperCase()));
       tile.title = fxLabel(it.name) + '（' + it.name + '）· 点击先看预览，确认后再落层';
       tile.addEventListener('click', () => fxpOpen(it));
       grid.appendChild(tile);
@@ -1445,6 +1450,7 @@ function buildSettings() {
   // 1 · 呼出面板：键帽是主角的一张卡
   const hot = el('div', 'set-card');
   hot.appendChild(el('div', 'set-cap', '窗口'));
+  hot.appendChild(el('span', 'set-en', 'Window'));
   const hh = el('div', 'set-head');
   hh.appendChild(el('span', 'set-name', '呼出面板'));
   hh.appendChild(setSwitch('hotkey', '呼出面板'));
@@ -1456,6 +1462,7 @@ function buildSettings() {
   // 2 · 本机安装
   const inst = el('div', 'set-card');
   inst.appendChild(el('div', 'set-cap', '位置'));
+  inst.appendChild(el('span', 'set-en', 'Install'));
   const ih = el('div', 'set-head');
   ih.appendChild(el('span', 'set-name', '本机安装'));
   if (settingsState.installed) {
@@ -1478,6 +1485,7 @@ function buildSettings() {
   // 3 · 随 Affinity：一对开关并在一张卡里
   const pair = el('div', 'set-card');
   pair.appendChild(el('div', 'set-cap', '随 Affinity'));
+  pair.appendChild(el('span', 'set-en', 'Host'));
   const cells = el('div', 'set-pair');
   ['hosthook', 'autoexit'].forEach((key) => {
     const cell = el('div', 'set-cell');
