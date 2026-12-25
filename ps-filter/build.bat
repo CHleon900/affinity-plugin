@@ -1,9 +1,9 @@
 @echo off
 setlocal
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64 -no_logo
-cd /d %~dp0
+cd /d D:\02-Projects\dshplace\affinity-plugin\ps-filter
 if not exist build mkdir build
-set SDK=%~dp0..\ps-sdk-sample
+set SDK=D:\02-Projects\dshplace\affinity-plugin\ps-sdk-sample
 set INC=/I "%SDK%\photoshopapi\photoshop" /I "%SDK%\photoshopapi\pica_sp" /I "%SDK%\samplecode\common\includes" /I "%SDK%\samplecode\common\resources" /I "%SDK%\photoshopapi\resources"
 echo === 1 preprocess pipl ===
 cl /nologo /EP /DMSWindows=1 /DWIN32=1 /DWIN64 /D_WIN64 %INC% /Tc src\pipl.r > build\pipl.rr

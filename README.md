@@ -1,4 +1,4 @@
-# Affinity 插件
+# Affinity 插件（M1 后端已落地 / M2 插件形态已成型 / 可打 Setup.exe，待 Affinity 内实测）
 
 给 Affinity V3 用的插件系统 + 本地效果后端（**127.0.0.1 HTTP：抠图 + 一格滤镜**）。
 
@@ -6,14 +6,9 @@
 
 本仓（管理器 + 宿主脚本 + 后端框架）以 MIT 发布，见 `LICENSE`。
 
-**不含的第三方东西**：Adobe Photoshop SDK 示例代码（许可禁止再分发）、由它编译的 PS 桥接插件、滤镜效果参考图集，都不在本仓；用户也用不到——PS 桥接目前没进安装包。抠图功能依赖外部的抠图工具链与模型，默认不打包，路径用 `AFFINITY_FX_TOOLS_DIR` / `CUTOUT_MODELS_HOME` 指定，不配则相关接口返回"未配置"，其余功能照常。
-
 **滤镜算法不在本仓**：PS 风格滤镜库以闭源插件包 `fx.gallery.affpkg` 的形式随安装包分发，
 源码在同级私有目录 `../affinity-plugin-closed`。开源仓里没有 `gallery_core.py` / `fx_params.py`，
 没装这个包时滤镜库为空，其余功能（抠图、预设、插件管理）照常可用。
-
-安装包内附 `THIRD_PARTY_LICENSES.txt`（Python / NumPy / SciPy / Pillow 等组件的许可全文）与
-`LICENSE-fx.gallery.txt`（闭源滤镜包的使用条款）；两者由 `packaging/build_package.ps1` 自动放进安装目录。
 
 ## 插件包（.affpkg）
 
@@ -53,7 +48,7 @@ META = {"myFilter": {"name": "我的滤镜", "group": "艺术",
 安装方式：把 `.affpkg`（或 `.zip`）直接拖进管理器面板，或用面板上的「+包」。
 安装/卸载/校验只由宿主 Python 做一份（`server/core/plugin_packs.py`），管理器只转发。
 
-**装和用看 [`docs/install.md`](docs/install.md)**：解压发布包 → 跑 `install.ps1` → 桌面出现「Affinity 插件」→ 点开是面板。已在本机 Affinity V3 上跑通（面板、滤镜、随退）。
+**装和用看 `docs/install-and-run.md`**：双击 `packaging/setup-dist/AffinityPluginSetup.exe` → 桌面「Affinity 插件后端」→ Affinity 里跑 Scripts。安装器与后端 exe 都已本机实测；**插件面板仍未在真的 Affinity 里跑过**。
 
 交付物是**插件**，不是脚本：
 
@@ -88,12 +83,12 @@ python -X utf8 server/effect_server.py --port 8799 --warm birefnet-general-lite
 ## 依赖与模型
 
 - Python 依赖：`pip install -r requirements.txt`（Pillow / numpy / onnxruntime / rembg / opencv / pymatting）。
-- 模型目录：用 `CUTOUT_MODELS_HOME` 指定（未设置时使用用户目录下的默认位置）。
+- 模型目录：默认 `D:\AI AGENT\cutout-models`，可用 `CUTOUT_MODELS_HOME` 改。
 - **绝不自动下载模型**；`GET /v1/models` 会列每个模型的 `on_disk` / `license` / `commercial_ok`，
   未下载或非商用的模型在 `/v1/auto?model=` 里会被明确拒绝（400 + 原因）。
-- 抠图工具链是**外部可选依赖**（cutout.py / selectcut.py / sam2_engine.py），路径由 `AFFINITY_FX_TOOLS_DIR` 指定；
-  不设置时抠图相关接口返回“未配置”，其余功能不受影响。一格滤镜模块同理，用 `AFFINITY_FX_GEWAI_DIR` 指定。
-  **只 import、不改它们、不复制源码**（单一真源）。
+- 抠图工具链默认取 `D:\02-Projects\we together\tools`（cutout.py / selectcut.py / sam2_engine.py），
+  用 `AFFINITY_FX_TOOLS_DIR` 改；一格滤镜模块默认取 `D:\03-Design-Assets\Images\PPT\edit-ppt`，
+  用 `AFFINITY_FX_GEWAI_DIR` 改。**只 import、不改它们、不复制源码**（单一真源）。
 
 ## 端点
 

@@ -62,6 +62,7 @@ async function collapse() {
     document.body.classList.remove('expanded');
     panel.hidden = true;
     hintIdle();
+    refreshHint();
     await win.setSize(ls(40, 40));
     if (collapsedPos) await win.setPosition(ps(collapsedPos.x, collapsedPos.y));
   } catch (e) {
@@ -262,7 +263,7 @@ function renderPlugins(data) {
     const txt = el('span', 'plate-txt');
     txt.appendChild(el('span', 'plate-name', it.name || it.id || '?'));
     const sub = KIND_NAMES[it.kind] || '';
-    if (sub) txt.appendChild(el('span', 'plate-sub', sub));
+    if (sub && sub !== String(it.name || '').trim()) txt.appendChild(el('span', 'plate-sub', sub));
     main.appendChild(txt);
     plate.appendChild(el('span', 'plate-mark', (it.id || '').toUpperCase() + (it.version ? ' · ' + it.version : '')));
     plate.appendChild(el('span', 'plate-en', EN_TAG[it.id] || EN_TAG[it.kind] || (it.id || '').toUpperCase()));
@@ -994,7 +995,7 @@ function fxpOpen(it) {
   }
   const saveRow = $("fxpSaveRow");
   if (saveRow) { saveRow.hidden = !!fxp.preset; const nm = $("fxpSaveName"); if (nm) nm.value = ""; }
-  setHint(fxTitle(it), fxp.preset
+  setPanelHint(fxTitle(it), fxp.preset
     ? ["滑杆=改参数", "回车=应用"]
     : ["滑杆=调参", "回车=应用"]);
   fxpRun();
@@ -1098,7 +1099,7 @@ function nxpOpen(it) {
   const st = $("fxStatus");
   st.className = "fx-status";
   st.textContent = it.name + "（原生）· 先在 Affinity 里选中一个像素层，再点「挂到选区」";
-  setHint(it.name, ["滑杆=调参", "回车=挂到选区"]);
+  setPanelHint(it.name, ["滑杆=调参", "回车=挂到选区"]);
 }
 
 async function fxpNativeApply() {
@@ -1115,7 +1116,7 @@ async function fxpNativeApply() {
     st.className = "fx-status ok";
     st.textContent = "已挂原生滤镜 · " + it.name + " · " + ms + "ms";
     $("fxpMeta").textContent = (it.group || "") + " · " + it.key + " · " + ms + "ms";
-    setHint("已挂上", ["改参数=「改这一层」", "Esc=收起"]);
+    setPanelHint("已挂上", ["改参数=「改这一层」", "Esc=收起"]);
   } catch (e) {
     st.className = "fx-status err";
     st.textContent = "挂不上：" + shortErr(e);
@@ -1281,7 +1282,7 @@ async function fxpApply() {
       st.className = "fx-status ok";
       st.textContent = "已落层 · " + chainTxt + stackTxt + " · " + size + (r.ms || "?") + "ms";
       fxpClose();
-      setHint("已应用", ["再点滤镜=叠加", "Esc=收起"]);
+      setPanelHint("已应用", ["再点滤镜=叠加", "Esc=收起"]);
     } else {
       st.className = "fx-status err";
       st.textContent = "失败：" + shortErr((r && r.error) || "未知错误");
@@ -1348,8 +1349,23 @@ function fxpCancel() {
 }
 $("fxpCancel").addEventListener("click", () => fxpCancel());
 
-/* ---------- 底部快捷键提示（CAD 式命令提示）：只写「真的能按」的键 ---------- */
-function setHint(ctx, items) {
+/* ---------- 底部快捷键提示（R5：CAD 式实时命令提示） ----------
+   不轮播。判据只有一条：现在这个状态，用户接下来最可能要按哪几个键。
+   数据源两条：host_state（宿主在不在 / 前台 / 最小化，Rust 直读 Win32）+ affinity_status（文档 / 选中 / 上一步）。
+   面板收起 → 显示宿主上下文；面板展开 → 显示面板上下文；显式动作的提示用 hold 挡 ticker 几秒。 */
+const HINT_PLUGIN = "Ctrl+Alt+P=插件面板";
+const KIND_CN = { raster: "像素层", filter: "滤镜层", curve: "曲线", text: "文本", image: "图像", group: "组", node: "图层" };
+let hintSig = "";
+let hintHold = 0;
+let hintTick = 0;
+let hintBusy = false;
+let hostSt = { present: false, foreground: false, minimized: false };
+let affSt = null;
+let affAt = 0;
+let lastOp = "";
+let lastOpAt = 0;
+
+function setPanelHint(ctx, items) {
   const c = $("hintCtx");
   const k = $("hintKeys");
   if (!c || !k) return;
@@ -1360,23 +1376,110 @@ function setHint(ctx, items) {
     const label = i < 0 ? "" : it.slice(i + 1);
     return '<span class="hint-k">' + key + "</span>" + (label ? '<span class="hint-l">' + label + "</span>" : "");
   }).join("");
-  // 同一条提示也推给 Affinity 内部下方的提示条窗口
+}
+/* 唯一出口：面板里的提示条 + Affinity 里的提示条，同一份内容；同签名不重推 */
+function setHint(ctx, items, holdMs) {
+  const sig = (ctx || "") + "|" + (items || []).join("·");
+  if (holdMs) hintHold = Date.now() + holdMs;
+  if (sig === hintSig) return;
+  hintSig = sig;
+  setPanelHint(ctx, items);
   try { invoke("hint_set", { ctx: ctx || "", items: items || [] }).catch(() => {}); } catch (_) {}
+}
+function hintText(s, n) {
+  s = String(s || "").replace(/\s+/g, " ").trim();
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+function hintDesc(s) {
+  /* 有的节点 description 是 JSON 串（实测形如 {"kind":...}），摆出来像乱码 → 丢掉，只留干净标题 */
+  const t = String(s || "").trim();
+  if (!t || t.charAt(0) === "{" || t.charAt(0) === "[" || t.indexOf("\"") >= 0) return "";
+  return hintText(t, 10);
 }
 function activeTab() {
   const b = document.querySelector(".tab.active[data-tab]");
   return b ? b.dataset.tab : "plugins";
 }
-function hintIdle() {
-  if (!expanded) {
-    if (settingsState.hotkey) setHint("Affinity 插件", ["Ctrl+Alt+P=打开面板"]);
-    else setHint("", []);
-    return;
-  }
+/* 面板自己的 idle 提示（只有面板开着才有意义；键位都是面板里真能按的） */
+function idlePanelHint() {
   const t = activeTab();
-  if (t === "fx") setHint("滤镜库", ["←→↑↓=选滤镜", "空格=预览"]);
-  else if (t === "settings") setHint("设置", ["1/2/3=切页签", "Esc=收起"]);
-  else setHint("插件", ["1/2/3=切页签", "Esc=收起"]);
+  if (t === "fx") {
+    if (fxp.it) return ["预览 " + fxTitle(fxp.it), ["←→↑↓=换预设", "空格=重刷预览", "回车=挂到选区"]];
+    return ["滤镜库", ["←→↑↓=选滤镜", "空格=预览", "回车=挂到选区"]];
+  }
+  if (t === "settings") return ["设置", ["1/2/3=切页签", "Esc=收起面板"]];
+  return ["插件", ["1/2/3=切页签", "Esc=收起面板"]];
+}
+/* 宿主上下文：先看有没有文档，再看有没有选中，再看刚刚做了什么 */
+function hostHint() {
+  const st = affSt;
+  if (!st || st.ok === false) return ["Affinity", ["Ctrl+N=新建", "Ctrl+O=打开", HINT_PLUGIN]];
+  const docs = st.documents || [];
+  const cur = docs.filter((d) => d.uuid === st.current)[0] || docs[0];
+  if (!cur) return ["没有打开文档", ["Ctrl+N=新建", "Ctrl+O=打开", HINT_PLUGIN]];
+  const title = hintText(String(cur.title || "未命名").replace(/\.[A-Za-z0-9]+$/, ""), 12);
+  const now = Date.now();
+  const opSig = cur.hist > 0 ? cur.hist + "|" + (cur.undo || "") : "";
+  if (!opSig) {
+    lastOp = "";
+  } else if (opSig !== lastOp) {
+    lastOp = opSig;
+    lastOpAt = now;
+  }
+  if (lastOp && now - lastOpAt < 6000) {
+    const d = hintText(lastOp.slice(lastOp.indexOf("|") + 1), 14);
+    return ["刚做 " + (d || "一步操作"), ["Ctrl+Z=撤销", "Ctrl+Shift+Z=重做", HINT_PLUGIN]];
+  }
+  if (cur.selectedCount > 0) {
+    const k = KIND_CN[cur.selKind] || "图层";
+    const ctx = cur.selRaster && cur.selection
+      ? title + " · " + k + " " + cur.selection.w + "×" + cur.selection.h
+      : title + " · " + k + (cur.selDesc ? " " + hintDesc(cur.selDesc) : "");
+    if (cur.selKind === "filter") return [hintText(ctx, 26), ["Ctrl+Alt+P=调参数", "Ctrl+Z=撤销", "Ctrl+Shift+N=新建图层"]];
+    if (cur.selKind === "group") return [hintText(ctx, 26), ["Ctrl+Shift+E=合并选定", "Ctrl+J=复制", HINT_PLUGIN]];
+    if (cur.selKind === "image" || cur.selKind === "text") return [hintText(ctx, 26), ["V=移动", "Ctrl+J=复制", HINT_PLUGIN]];
+    return [hintText(ctx, 26), ["B=画笔", "E=擦除", "Ctrl+Alt+P=加滤镜"]];
+  }
+  return [title + " · 未选中图层", ["Ctrl+A=全选", "Ctrl+Shift+N=新建图层", HINT_PLUGIN]];
+}
+async function refreshHint() {
+  if (hintBusy) return;
+  hintBusy = true;
+  try {
+    if (expanded) {
+      if (Date.now() >= hintHold) { const h = idlePanelHint(); setHint(h[0], h[1]); }
+      return;
+    }
+    try { hostSt = (await invoke("host_state")) || hostSt; } catch (_) {}
+    const live = !!(hostSt.present && hostSt.foreground && !hostSt.minimized);
+    if (!live) { setHint("", []); return; }
+    const now = Date.now();
+    if (now - affAt > 2200) {
+      affAt = now;
+      try {
+        const st = await invoke("affinity_status");
+        /* 撤销/删除的瞬间 Affinity 会给出「有选中但读不到类型」的半拍状态（实测标题会闪成「图层」）→ 丢掉这一次，保留上一次 */
+        const docs = (st && st.documents) || [];
+        const d = docs.filter((x) => x.uuid === st.current)[0] || docs[0];
+        if (!(d && d.selectedCount > 0 && !d.selTag)) affSt = st;
+      } catch (_) { affSt = null; }
+    }
+    const h = hostHint();
+    setHint(h[0], h[1]);
+  } finally {
+    hintBusy = false;
+  }
+}
+function hintIdle() {
+  if (!expanded) return;
+  if (Date.now() < hintHold) return;
+  const h = idlePanelHint();
+  setHint(h[0], h[1]);
+}
+function startHintTicker() {
+  if (hintTick) return;
+  refreshHint();
+  hintTick = setInterval(() => { refreshHint(); }, 1500);
 }
 
 function fxRowsVisible() {
@@ -1496,6 +1599,7 @@ function buildSettings() {
   });
   pair.appendChild(cells);
   host.appendChild(pair);
+  try { TA.app.getVersion().then(function (v) { $('settingsMeta').textContent = v ? 'v' + v : ''; }).catch(function () {}); } catch (_) {}
   $('settingsMeta').textContent = '';
   paintSettings();
 }
@@ -1512,6 +1616,7 @@ async function initSettings() {
 buildSettings();
 initInstallState().finally(() => buildSettings());
 initSettings();
+startHintTicker();
 try {
   TA.event.listen('affinity-hotkey', () => { if (expanded) collapse(); else expand().then(() => win.setFocus().catch(() => {})); });
 } catch (_) {}

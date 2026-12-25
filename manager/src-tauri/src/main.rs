@@ -283,6 +283,11 @@ mod win_anchor {
     pub fn place(h: Hwnd, x: i32, y: i32, w: i32, hh: i32) -> bool {
         unsafe { SetWindowPos(h, 0, x, y, w, hh, SWP_NOZORDER | SWP_NOACTIVATE) != 0 }
     }
+
+    /// 同上，但顶到 z 序最上层（HWND_TOPMOST）：提示条没有 owner，不顶上去就被刚激活的宿主盖住（实测 Affinity 全屏时完全看不见）。
+    pub fn place_top(h: Hwnd, x: i32, y: i32, w: i32, hh: i32) -> bool {
+        unsafe { SetWindowPos(h, -1, x, y, w, hh, SWP_NOACTIVATE) != 0 }
+    }
 }
 
 /// 窗口事件钩子：前台切换、宿主移动/缩放/最小化/关闭都**立刻**唤醒锚定线程。
@@ -391,17 +396,24 @@ fn request_manual_show(app: &tauri::AppHandle) {
 /// 也避免经过 tao 的 window flags 把 WS_EX_* 整份重写。
 #[cfg(windows)]
 mod hint {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::Mutex;
 
     static TEXT: Mutex<Option<(String, Vec<String>)>> = Mutex::new(None);
     static STYLED: AtomicBool = AtomicBool::new(false);
     static PLACED: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
+    /// 提示条要按内容伸缩宽度：前端量完自然宽度推过来，0 = 还没量到（用 500 兜底）
+    static WANT_W: AtomicU32 = AtomicU32::new(0);
+
 
     const WS_EX_TRANSPARENT: isize = 0x0000_0020;
     const WS_EX_TOOLWINDOW: isize = 0x0000_0080;
     const WS_EX_NOACTIVATE: isize = 0x0800_0000;
     const WS_EX_LAYERED: isize = 0x0008_0000;
+
+    pub fn set_width(w: u32) {
+        WANT_W.store(w.clamp(240, 620), Ordering::SeqCst);
+    }
 
     pub fn set(ctx: String, items: Vec<String>) {
         let empty = ctx.is_empty() && items.is_empty();
@@ -440,7 +452,8 @@ mod hint {
             return;
         };
         let d = crate::win_anchor::dpi(a).max(96) as i32;
-        let ww = (360 * d + 48) / 96;
+        let cw = { let v = WANT_W.load(Ordering::SeqCst); if v >= 240 { v as i32 } else { 500 } };
+        let ww = (cw * d + 48) / 96;
         let wh = (40 * d + 48) / 96;
         let gap = (10 * d + 48) / 96;
         let x = al + (aw - ww) / 2;
@@ -453,13 +466,24 @@ mod hint {
         let target = (x, y, ww, wh);
         let Ok(mut placed) = PLACED.lock() else { return };
         if *placed != Some(target) || !cur {
-            crate::win_anchor::place(hw, x, y, ww, wh);
+            crate::win_anchor::place_top(hw, x, y, ww, wh);
             *placed = Some(target);
         }
         drop(placed);
         if !cur {
             crate::win_anchor::show_no_activate(hw);
             crate::win_anchor::log(&format!("HINT SHOW {}x{} at {},{}", ww, wh, x, y));
+        }
+        // 摆完回读一次：place 的输入与 GetWindowRect 在 125% 缩放下不一定同一套单位（实测 y 差 ~56px）。
+        // 只按回读矩形挪位置，把「宿主底中 + 离底边 gap」这两个肉眼可见量修准，不改尺寸。
+        let rr = crate::win_anchor::window_rect(hw);
+        if rr.2 > 0 && rr.3 > 0 {
+            let dx = (al + (aw - rr.2) / 2) - rr.0;
+            let dy = (at + ah - gap) - (rr.1 + rr.3);
+            if dx.abs() > 1 || dy.abs() > 1 {
+                crate::win_anchor::place_top(hw, rr.0 + dx, rr.1 + dy, rr.2, rr.3);
+                crate::win_anchor::log(&format!("HINT FIX dx={} dy={}", dx, dy));
+            }
         }
     }
 }
@@ -1171,6 +1195,34 @@ fn run_file_op(req: serde_json::Value) -> Result<serde_json::Value, String> {
 }
 
 // ---- Affinity 直连（MCP 6767）：面板点一下就落到当前文档，不用用户先跑脚本 ----
+// 提示条要「实时」：告诉前端宿主在不在、有没有被最小化、是不是前台 —— 前端据此决定显示哪一组键
+#[tauri::command]
+fn host_state() -> serde_json::Value {
+    // 判据必须和锚定线程的 host_ok 完全一致，否则「窗口亮着但没内容」
+    let aff = win_anchor::find_affinity();
+    let fg = win_anchor::foreground();
+    let me_pid = win_anchor::self_pid();
+    let aff_pid = aff.map(win_anchor::pid_of).unwrap_or(0);
+    let fg_pid = if fg != 0 { win_anchor::pid_of(fg) } else { 0 };
+    let minimized = aff.map(win_anchor::minimized).unwrap_or(false);
+    let forced = std::env::var("AFF_ANCHOR_FORCE").map(|v| v == "1").unwrap_or(false);
+    let foreground = match aff {
+        Some(a) => {
+            !minimized
+                && (forced
+                    || (fg != 0
+                        && (fg == win_anchor::root_of(a) || fg_pid == aff_pid || fg_pid == me_pid))
+                    || {
+                        let (al, at, aw, _ah) = win_anchor::window_rect(a);
+                        win_anchor::topmost_pid_at(al + aw / 2, at + 12) == aff_pid
+                    })
+        }
+        None => false,
+    };
+    serde_json::json!({ "present": aff.is_some(), "minimized": minimized,
+                           "foreground": foreground, "pid": aff_pid })
+}
+
 #[tauri::command]
 fn affinity_status() -> Result<serde_json::Value, String> {
     let (port, _, _) = probe_health().ok_or_else(|| "后端未运行".to_string())?;
@@ -2016,6 +2068,11 @@ fn daemon_status() -> serde_json::Value {
 }
 
 #[tauri::command]
+fn hint_width_set(w: u32) {
+    hint::set_width(w);
+}
+
+#[tauri::command]
 async fn daemon_connect() -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(daemon_connect_blocking)
         .await
@@ -2376,10 +2433,10 @@ fn main() {
             ps_bridge_status, install_ps_bridge, open_ps_plugins_dir,
             load_ui_position, save_ui_position,
             autostart_get, autostart_set, autoexit_get, autoexit_set, hotkey_state, hotkey_set,
-            hint_set, hint_get,
+            hint_set, hint_get, hint_width_set,
             hosthook_get, hosthook_set,
             login_get, login_set, install_self, install_state,
-            daemon_status, daemon_connect
+            daemon_status, daemon_connect, host_state
         ])
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")

@@ -1,6 +1,6 @@
 ﻿# build_package.ps1 - assemble the distributable folder (payload + scripts + README)
 $ErrorActionPreference = "Stop"
-$repo = Split-Path -Parent $PSScriptRoot
+$repo = "D:\02-Projects\dshplace\affinity-plugin"
 $out  = Join-Path $repo "packaging\out\AffinityPlugin-Setup"
 $payload = Join-Path $out "payload"
 $app = Join-Path $payload "app"
@@ -33,24 +33,22 @@ foreach ($d in "plugin", "plugins") {
 
 # 闭源滤镜包：算法不在开源仓里（repo 外的 affinity-plugin-closed），
 # 装好即自带滤镜库；不随包带上，装完就是空的滤镜库。
-# 默认取同级目录 affinity-plugin-closed，可用环境变量 AFFINITY_PLUGIN_CLOSED 覆盖
-$ClosedRoot = if ($env:AFFINITY_PLUGIN_CLOSED) { $env:AFFINITY_PLUGIN_CLOSED } else { Join-Path (Split-Path -Parent $repo) "affinity-plugin-closed" }
-$closed = $ClosedRoot
+$closed = if ($env:AFFINITY_PLUGIN_CLOSED) { $env:AFFINITY_PLUGIN_CLOSED } else { "D:\02-Projects\dshplace\affinity-plugin-closed" }
 $packSrc = Join-Path $closed "packs\fx.gallery"
 $packPkg = Join-Path $closed "dist\fx.gallery.affpkg"
-$dstPack = Join-Path (Join-Path $app "plugins") "fx.gallery"
 if (-not (Test-Path $packSrc)) {
-    Write-Host "closed pack not found at $packSrc -> building WITHOUT filter library (open-source default)" -ForegroundColor Yellow
+    Write-Warning "closed pack missing ($packSrc) - building WITHOUT the filter library (expected for the public build)"
 } else {
+    $dstPack = Join-Path (Join-Path $app "plugins") "fx.gallery"
     Copy-Item $packSrc $dstPack -Recurse -Force
     Get-ChildItem $dstPack -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
-}
-if (Test-Path $packPkg) {
-    New-Item -ItemType Directory -Force -Path (Join-Path $payload "packs") | Out-Null
-    Copy-Item $packPkg (Join-Path $payload "packs") -Force
-    Write-Host "closed pack bundled (plugins\fx.gallery + payload\packs)"
-} else {
-    Write-Warning "closed pack zip missing ($packPkg) - only the unpacked copy is bundled"
+    if (Test-Path $packPkg) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $payload "packs") | Out-Null
+        Copy-Item $packPkg (Join-Path $payload "packs") -Force
+        Write-Host "closed pack bundled (plugins\fx.gallery + payload\packs)"
+    } else {
+        Write-Warning "closed pack zip missing ($packPkg) - only the unpacked copy is bundled"
+    }
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $app "config") | Out-Null
 $pu = Join-Path $repo "config\presets_user.json"
@@ -65,10 +63,11 @@ if (Test-Path $rt) {
     Write-Warning "runtime missing ($rt) - package will fall back to system python"
 }
 
-# 许可与条款（随安装包分发）
-Copy-Item (Join-Path $repo "packaging\THIRD_PARTY_LICENSES.txt") $out -Force
-if (Test-Path (Join-Path $repo "packaging\LICENSE-fx.gallery.txt")) { Copy-Item (Join-Path $repo "packaging\LICENSE-fx.gallery.txt") $out -Force }
-
+# 第三方许可与闭源包条款（随安装包分发，缺一不可）
+Copy-Item (Join-Path $repo 'packaging\THIRD_PARTY_LICENSES.txt') $out -Force
+if (Test-Path (Join-Path $repo 'packaging\LICENSE-fx.gallery.txt')) {
+    Copy-Item (Join-Path $repo 'packaging\LICENSE-fx.gallery.txt') $out -Force
+}
 # installer scripts + readme
 Copy-Item (Join-Path $repo "packaging\installer\install.ps1") $out -Force
 Copy-Item (Join-Path $repo "packaging\installer\uninstall.ps1") $out -Force

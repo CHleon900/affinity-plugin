@@ -27,19 +27,7 @@ PROC = None
 RESULTS = []
 
 
-HAVE_TOOLS = bool(os.environ.get("AFFINITY_FX_TOOLS_DIR", "").strip())
-HAVE_MODELS = any(os.scandir(os.path.join(ROOT, "models"))) if os.path.isdir(os.path.join(ROOT, "models")) else False
-
-
 def check(name, fn):
-    if not HAVE_MODELS and "models" in name:
-        RESULTS.append((name, True, "skip: 模型权重未下载"))
-        print("SKIP  " + name + "（模型权重未下载，见 docs/install.md）")
-        return
-    if not HAVE_TOOLS and ("cutout" in name or "sam2" in name or "auto" in name or "select" in name or "batch" in name):
-        RESULTS.append((name, True, "skip: 未设置 AFFINITY_FX_TOOLS_DIR"))
-        print("SKIP  " + name + "（抠图依赖外部工具链，未配置）")
-        return
     try:
         fn()
         RESULTS.append((name, True, ""))
@@ -129,7 +117,7 @@ def main():
     check("style/photocopy (sketch family kind)", lambda: style_sketch())
     check("unknown style → 400", lambda: unknown_style())
     check("missing content-type → 415", lambda: bad_ctype())
-    check("async job (auto/cutout)", lambda: async_job())
+    check("async job", lambda: async_job())
     check("select preview (sam2)", lambda: sel_preview())
     check("select commit (sam2)", lambda: sel_commit())
     check("batch 2 images", lambda: batch())

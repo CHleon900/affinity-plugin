@@ -606,7 +606,7 @@ body.expanded #panel { display: flex; }
 .fx-tile-x:hover { color: #C2402A; }
 
 /* 设置页：卡片化 + 大键帽 */
-.set-list { display: flex; flex-direction: column; gap: 10px; }
+.set-list { display: flex; flex-direction: column; gap: 8px; }
 .set-card { background: var(--paper-3); border: 1px solid var(--line-soft); padding: 9px 11px 11px;
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
 .set-cap { font-size: 9px; letter-spacing: .14em; color: var(--faint); margin-bottom: 4px; }
@@ -735,3 +735,17 @@ body.expanded #panel { display: flex; }
 .set-cap { text-transform: none; }
 
 .plate-sub { text-transform: none; }
+
+/* §29 四处修正（2026-12-25）：留白收进排版 / 两开关分行 / 图签落款 */
+.pane[data-pane="plugins"].active,
+.pane[data-pane="settings"].active { display: flex; flex-direction: column; min-height: calc(100% - 4px); }
+.detail { flex: 1 1 auto; min-height: 0; }
+.d-actions { margin-top: auto; }
+.set-list { flex: 1 1 auto; min-height: 0; }
+.set-pair { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.set-cell { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.set-cell:first-child { padding-right: 0; }
+.set-cell + .set-cell { border-left: 0; border-top: 1px solid var(--line-soft); padding-left: 0; }
+.set-foot { margin-top: auto; display: flex; align-items: baseline; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.set-foot-k { font-family: var(--mono); font-size: 8px; letter-spacing: .28em; color: var(--faint); }
+.set-foot-v { margin-left: auto; font-family: var(--mono); font-size: 9px; letter-spacing: .02em; color: var(--muted); }

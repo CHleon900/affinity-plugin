@@ -14,8 +14,7 @@ import os
 import sys
 import threading
 
-# 外部抠图工具链所在目录：机器相关，必须由 AFFINITY_FX_TOOLS_DIR 指定；未设置时视为未配置。
-DEFAULT_TOOLS_DIR = os.environ.get("AFFINITY_FX_TOOLS_DIR", "")
+DEFAULT_TOOLS_DIR = r"D:\02-Projects\we together\tools"
 
 _LOCK = threading.Lock()
 _CACHE = {}

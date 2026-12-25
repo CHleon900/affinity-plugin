@@ -228,21 +228,40 @@ class McpBridge:
 JS_STATUS = r"""
 const {Document}=require('/document.js');
 const {app}=require('/application.js');
+function tagOf(n){ try{ return String(n[Symbol.toStringTag]||''); }catch(e){ return ''; } }
 function main(){
   const out={version:app.version, desktop:app.userDesktopPath, documents:[], current:null};
   for(const d of Document.all){
     const o={uuid:d.sessionUuid, title:d.title||'', dpi:0, layers:0, pages:0,
-             w:0, h:0, selection:null, selectedCount:0};
+             w:0, h:0, selection:null, selectedCount:0, selTag:'', selKind:'', selDesc:'',
+             selRaster:false, undo:'', hist:0};
     try{ o.dpi=d.dpi; }catch(e){}
     try{ o.w=d.widthPixels; o.h=d.heightPixels; }catch(e){}
     try{ o.layers=d.layers.length; }catch(e){}
     try{ o.pages=d.pageCount; }catch(e){}
+    try{ o.hist=d.history? d.history.position : 0; }catch(e){}
+    /* hist==0 时读 undoDescription 会抛 INVALID_OP（实测）；只有真的操作过才有上一步 */
+    if(o.hist>0){ try{ o.undo=String(d.undoDescription||''); }catch(e){} }
     try{
       const sel=d.selection;
       o.selectedCount = sel? sel.length : 0;
       const n=sel? sel.firstNode : null;
-      if(n && n.rasterInterface){
-        o.selection={w:n.rasterInterface.width, h:n.rasterInterface.height};
+      if(n){
+        o.selTag = tagOf(n);
+        o.selKind = (function(t){
+          if(/FilterRasterNode$/.test(t)) return 'filter';
+          if(/RasterNode$/.test(t)) return 'raster';
+          if(/CurveNode$/.test(t)) return 'curve';
+          if(/TextNode$/.test(t)) return 'text';
+          if(/ImageNode$/.test(t)) return 'image';
+          if(/GroupNode$/.test(t)||/LogicalNode$/.test(t)) return 'group';
+          return t? 'node' : '';
+        })(o.selTag);
+        try{ o.selDesc=String(n.description||''); }catch(e){}
+        if(n.rasterInterface){
+          o.selection={w:n.rasterInterface.width, h:n.rasterInterface.height};
+          o.selRaster=true;
+        }
       }
     }catch(e){}
     out.documents.push(o);

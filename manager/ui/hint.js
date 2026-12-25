@@ -5,6 +5,8 @@
   const sepEl = document.getElementById("sep");
   const keysEl = document.getElementById("keys");
   const strip = document.getElementById("strip");
+  const MAXW = 560;
+  let lastW = 0;
   function draw(p) {
     const ctx = (p && p.ctx) || "";
     const items = Array.isArray(p && p.items) ? p.items : [];
@@ -25,6 +27,21 @@
       if (label) { const l = document.createElement("span"); l.className = "lbl"; l.textContent = label; pair.appendChild(l); }
       keysEl.appendChild(pair);
     }
+    /* 量自然宽度：clone 一份按内容排版（不动可见的那条，避免闪），用来定窗宽 + 判断是否放得下。
+       硬上限 560 CSS px —— 超过就丢最后一条键，宁可少给一条，也不要右边被裁掉。 */
+    const natW = () => {
+      const probe = strip.cloneNode(true);
+      probe.classList.remove("empty");
+      probe.style.cssText = "position:fixed;left:-9999px;top:0;width:max-content;height:40px;";
+      document.body.appendChild(probe);
+      const w = Math.ceil(probe.getBoundingClientRect().width);
+      probe.remove();
+      return w;
+    };
+    let guard = 0;
+    while (keysEl.lastChild && natW() > MAXW && guard++ < 4) keysEl.removeChild(keysEl.lastChild);
+    const want = Math.max(240, Math.min(MAXW, natW()));
+    if (Math.abs(want - lastW) > 6) { lastW = want; TA.core.invoke("hint_width_set", { w: want }).catch(() => {}); }
     strip.classList.toggle("empty", !ctx && !items.length);
   }
   TA.core.invoke("hint_get").then(draw).catch(() => {});
