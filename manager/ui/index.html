@@ -88,6 +88,21 @@
           </div>
         </div>
         <div id="fxStatus" class="fx-status"></div>
+        <div id="ascPreview" class="fx-preview" hidden>
+          <div class="fxp-head">
+            <span id="ascName" class="ph-cn">ASCII 矢量生成器</span>
+            <span id="ascMeta" class="ph-meta"></span>
+          </div>
+          <div class="fxp-shot">
+            <img id="ascImg" alt="">
+            <span id="ascHint" class="fxp-hint">无选区</span>
+          </div>
+          <div id="ascParams" class="np-body"></div>
+          <div class="fxp-actions">
+            <button id="ascCancel" class="mini ghost" type="button">取消</button>
+            <button id="ascApply" class="mini solid" type="button">生成矢量</button>
+          </div>
+        </div>
       </section>
       <section class="pane" data-pane="settings">
         <header class="pane-head">
@@ -124,6 +139,7 @@
   <div id="dropToast" hidden role="status"></div>
 
 <script src="shortcuts.js"></script>
+<script src="ascii.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

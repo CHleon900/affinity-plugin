@@ -154,7 +154,7 @@ _prepare_numba_cache()
 
 NUMBA_CACHE_DIR = os.environ.get("NUMBA_CACHE_DIR") or "(磁盘缓存已关闭)"
 
-from core import (cutout_core, fx_core, plugin_packs, plugins_core, presets,  # noqa: E402
+from core import (ascii_core, cutout_core, fx_core, plugin_packs, plugins_core, presets,  # noqa: E402
                   select_core, tool_signature, ui_geometry)
 
 VERSION = "1.0.0"
@@ -845,7 +845,8 @@ def op_affinity_preview(body, qs):
     # 例外：手上已经有「上次读到的选区像素」缓存时，离线也还能预览。
     from core import affinity_mcp as _aff_probe
     if not _aff_probe.probe().get("listening") and not (src_key and _preview_src_get(src_key) is not None):
-        raise ValueError("没连上 Affinity：先打开 Affinity（本地 MCP ::1:6767 需在运行）")
+        return Reply(400, {"ok": False, "error": "没连上 Affinity：先打开 Affinity（本地 MCP ::1:6767 需在运行）",
+                           "hint": "无选区 · 请先在 Affinity 选中图片图层"})
     t0 = time.time()
 
     def work(session):
@@ -936,6 +937,71 @@ def op_affinity_preview(body, qs):
                      {"x-width": str(out.width), "x-height": str(out.height),
                       "x-ms": str(ms), "x-src-key": key or src_key})
 
+    return _aff_call(work)
+
+# --------------------------------------------------------------------------- ascii.studio (独立插件，矢量通道)
+def _op_ascii_build(qs):
+    """GET /v1/ascii/build?in=<raw>&w=&h=&fmt=rgba&cfg=<json>&out=<shapes.json>
+
+    daemon 把选中像素写成 raw 后调这条：Python 算 5 种模式的矢量形状，
+    落盘 JSON 供 JSLib File.readAll 取回，daemon 在 Affinity 里建可编辑矢量节点。
+    """
+    src, _dst = _file_common(qs)
+    if not os.path.isfile(src):
+        raise FileNotFoundError("input file not found: %s" % src)
+    cfg = parse_json_param(qs, "cfg", {})
+    img, how = read_image_path(src, qs)
+    res = ascii_core.build(img, cfg, preview_w=0)
+    out = (qs.get("out") or [""])[0] or (src + ".ascii.json")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump({"ok": True, "meta": res["meta"], "shapes": res["shapes"]}, fh, separators=(",", ":"))
+    return Reply(200, {"ok": True, "shapes_file": out, "src": how,
+                       "meta": res["meta"], "bytes": os.path.getsize(out)})
+
+
+def _op_ascii_preview(payload):
+    """POST /v1/ascii/preview JSON {params, src_key?, image_b64?} → PNG data URL。
+
+    image_b64 用于离线/自测；否则从 Affinity MCP 读当前选区像素（与 fx 预览同源）。
+    """
+    cfg = payload.get("params") or {}
+    b64 = str(payload.get("image_b64") or "")
+    src_key = str(payload.get("src_key") or "")
+    t0 = time.time()
+    if b64:
+        raw = base64.b64decode(b64.split(",", 1)[-1])
+        img = Image.open(io.BytesIO(raw)).convert("RGBA")
+        res = ascii_core.build(img, cfg)
+        return Reply(200, {"ok": True, "image": "data:image/png;base64," + res["preview_png_b64"],
+                           "meta": res["meta"], "ms": int((time.time() - t0) * 1000)})
+    from core import affinity_mcp as _aff_probe
+    if not _aff_probe.probe().get("listening") and not (src_key and _preview_src_get(src_key) is not None):
+        return Reply(400, {"ok": False, "error": "没连上 Affinity：先打开 Affinity（本地 MCP ::1:6767 需在运行）",
+                           "hint": "无选区 · 请先在 Affinity 选中图片图层"})
+
+    def work(session):
+        tmp_raw = None
+        try:
+            cached = _preview_src_get(src_key) if src_key else None
+            if cached is not None:
+                img = cached
+            else:
+                info = session.read_selected_pixels()
+                tmp_raw = info["path"]
+                mode = {"rgba": "RGBA", "rgb": "RGB", "gray": "L"}.get(info.get("fmt"), "RGBA")
+                with open(info["path"], "rb") as fh:
+                    img = Image.frombytes(mode, (info["w"], info["h"]), fh.read()).convert("RGBA")
+            res = ascii_core.build(img, cfg)
+            return Reply(200, {"ok": True, "image": "data:image/png;base64," + res["preview_png_b64"],
+                               "meta": res["meta"], "ms": int((time.time() - t0) * 1000),
+                               "src_key": src_key})
+        finally:
+            try:
+                if tmp_raw:
+                    os.remove(tmp_raw)
+            except OSError:
+                pass
     return _aff_call(work)
 
 def _fx_register(info, node_id, src_img, plugin, params, head, desc, chain=None):
@@ -1529,6 +1595,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(Reply(200, cutout_core.models_meta()))
             if p == "/v1/fx":
                 return self._send(Reply(200, fx_core.catalogue()))
+            if p == "/v1/ascii/meta":
+                return self._send(Reply(200, ascii_core.META))
+            if p == "/v1/ascii/build":
+                bad = self._guard()
+                if bad:
+                    return self._json_error(403, bad)
+                return self._send(_op_ascii_build(qs))
             if p == "/v1/ui/scrollcorner":
                 # 悬浮球落点：Affinity 文档视图两根滚动条的交界内角（UIA 取，带缓存）
                 return self._send(Reply(200, ui_geometry.scroll_corner(parse_bool(qs, "force"))))
@@ -1631,6 +1704,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(Reply(200, tool_signature.learn(
                 str(payload.get("sig") or ""), str(payload.get("key") or ""),
                 str(payload.get("name") or ""), payload.get("names") or [])))
+        if p == "/v1/ascii/preview":
+            try:
+                payload = json.loads(self._read_body().decode("utf-8") or "{}")
+            except ValueError as e:
+                return self._json_error(400, "bad json: %s" % e)
+            return self._send(_op_ascii_preview(payload))
         if p in ("/v1/plugins/install", "/v1/plugins/uninstall"):
             # 安装接口要读磁盘/写插件目录，跨站请求一律拒绝（与文件通道同一把锁）。
             if not ctype.startswith("application/json"):

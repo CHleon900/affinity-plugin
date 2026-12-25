@@ -103,6 +103,7 @@ window.addEventListener('keydown', (e) => {
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
   if (e.key === 'Escape') {
     if (fxp.it) { fxpCancel(); e.preventDefault(); return; }
+    if (window.AffAsc && window.AffAsc.isOpen()) { window.AffAsc.close(); e.preventDefault(); return; }
     if (expanded) { collapse(); return; }
   }
   if (!expanded || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -700,6 +701,7 @@ function renderFx() {
   const groups = [];
   if (fxPresets.length) groups.push({ key: '预设', n: fxPresets.length });
   if (nfFilters.length) groups.push({ key: '活滤镜', n: nfFilters.length });
+  groups.push({ key: '独立插件', n: 1 });
   for (const cat of cats) groups.push({ key: cat, n: byCat[cat].length });
   let sel = fxGroupSel();
   if (!groups.some((g) => g.key === sel)) sel = groups[0].key;
@@ -770,6 +772,15 @@ function renderFx() {
       tile.addEventListener('click', () => nxpOpen(f));
       grid.appendChild(tile);
     }
+  } else if (sel === '独立插件') {
+    const tile = el('button', 'fx-tile');
+    tile.type = 'button';
+    tile.dataset.plugin = 'ascii.studio';
+    tile.appendChild(el('span', 'fx-tile-t', 'ASCII 矢量生成器'));
+    tile.appendChild(el('span', 'fx-tile-e', '独立插件 · 5 种模式 · 可编辑矢量'));
+    tile.title = '独立插件 ascii.studio · 不并入像素滤镜链，生成可编辑矢量分组';
+    tile.addEventListener('click', () => window.AffAsc && window.AffAsc.open());
+    grid.appendChild(tile);
   } else {
     for (const it of byCat[sel]) {
       const tile = el('button', 'fx-tile');

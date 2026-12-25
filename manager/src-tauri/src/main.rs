@@ -2492,6 +2492,59 @@ async fn daemon_connect() -> Result<serde_json::Value, String> {
         .map_err(|e| format!("一键连接任务失败: {e}"))?
 }
 
+// ascii.studio 等独立生成器：向 Affinity 常驻脚本邮箱投递一条指令并等回执。
+#[tauri::command]
+async fn daemon_send(cmd: String, args: serde_json::Value) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || daemon_send_blocking(&cmd, &args))
+        .await
+        .map_err(|e| format!("脚本任务失败: {e}"))?
+}
+
+fn daemon_send_blocking(cmd: &str, args: &serde_json::Value) -> Result<serde_json::Value, String> {
+    let port = probe_health().map(|x| x.0).unwrap_or(8800);
+    let body = serde_json::json!({ "cmd": cmd, "args": args }).to_string();
+    let (code, resp) = http_post_json_to(port, "/v1/daemon/send", &body, Duration::from_secs(5))
+        .ok_or_else(|| "找不到后端服务，先启动管理器".to_string())?;
+    if code != 200 { return Err(format!("投递失败 {code}: {resp}")); }
+    let v: serde_json::Value = serde_json::from_str(&resp).map_err(|e| e.to_string())?;
+    let id = v.get("id").and_then(|x| x.as_i64()).unwrap_or(0);
+    let t0 = std::time::Instant::now();
+    while t0.elapsed() < Duration::from_secs(45) {
+        if let Some((200, st_body)) = http_get_full(port, "/v1/daemon/state") {
+            if let Ok(st) = serde_json::from_str::<serde_json::Value>(&st_body) {
+                if let Some(it) = st.get("items").and_then(|x| x.as_array())
+                    .and_then(|a| a.iter().find(|i| i.get("id").and_then(|n| n.as_i64()) == Some(id))) {
+                    if it.get("state").and_then(|s| s.as_str()) == Some("done") {
+                        return Ok(it.clone());
+                    }
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_millis(400));
+    }
+    Ok(serde_json::json!({ "ok": false, "id": id, "note": "等待 Affinity 回执超时（请确认脚本库已运行 affinity-daemon.js）" }))
+}
+
+// ascii.studio 预览：读 Affinity 选区像素并回传 PNG data URL，不修改文档。
+#[tauri::command]
+async fn ascii_preview(params: serde_json::Value) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let port = probe_health().map(|x| x.0).unwrap_or(8800);
+        let body = serde_json::json!({ "params": params }).to_string();
+        let (code, resp) = http_post_json_to(port, "/v1/ascii/preview", &body, Duration::from_secs(60))
+            .ok_or_else(|| "找不到后端服务".to_string())?;
+        let v: serde_json::Value = serde_json::from_str(&resp)
+            .map_err(|e| format!("预览解析失败 {code}: {e}"))?;
+        if code != 200 {
+            let msg = v.get("hint").or_else(|| v.get("error")).and_then(|x| x.as_str()).unwrap_or("预览失败");
+            return Ok(serde_json::json!({"ok": false, "error": msg}));
+        }
+        Ok(v)
+    })
+    .await
+    .map_err(|e| format!("预览任务失败: {e}"))?
+}
+
 fn daemon_connect_blocking() -> Result<serde_json::Value, String> {
     let root = find_plugin_root().ok_or_else(|| "找不到 affinity-plugin 根".to_string())?;
     let script = root.join("scripts").join("uia_auto_connect.ps1");
@@ -2851,7 +2904,7 @@ fn main() {
             hint_set, hint_get, hint_width_set,
             hosthook_get, hosthook_set,
             login_get, login_set, install_self, install_state,
-            daemon_status, daemon_connect, host_state, tool_probe
+daemon_status, daemon_connect, daemon_send, ascii_preview, host_state, tool_probe
         ])
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")

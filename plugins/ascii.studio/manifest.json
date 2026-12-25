@@ -1,0 +1,13 @@
+{
+  "id": "ascii.studio",
+  "name": "ASCII 矢量生成器",
+  "version": "0.1.0",
+  "kind": "generator",
+  "about": "独立插件：把选中图片/像素图层转成可编辑矢量字符、织纹、浮点、线描与线框，放在滤镜库页签内单独入口，不并入像素滤镜链。",
+  "provides": {
+    "vector_generator": "ascii.studio"
+  },
+  "params": [],
+  "order": 20,
+  "available": true
+}

@@ -557,6 +557,149 @@ function doReqFile(args) {
     } catch (e) { return { ok: false, note: 'require failed: ' + String(e && e.message ? e.message : e) }; }
 }
 
+const ASCII_RESULT_KEY = 'affinity.ascii.result';
+const ASCII_SOURCE_KEY = 'affinity.ascii.source';
+
+function asciiTag(node, key) {
+    try { return node && node.hasKey(key) ? node.getValueForKey(key) : null; } catch (e) { return null; }
+}
+function asciiFindTagged(root, key) {
+    const out = [];
+    if (!root || !root.children) return out;
+    const stack = root.children.toArray().slice();
+    while (stack.length) {
+        const n = stack.pop();
+        if (asciiTag(n, key)) out.push(n);
+        if (n.children && n.children.toArray) stack.push(...n.children.toArray());
+    }
+    return out;
+}
+
+// ascii.studio：选中像素图层 → 后端算矢量形状 → 在 Affinity 里建可编辑矢量分组。
+// 不碰像素滤镜链，结果带独立 tag，重跑替换旧结果，失败完整回滚。
+function doAscii(args) {
+    const a = args || {};
+    const doc = Document.current;
+    if (!doc) return { ok: false, note: '没有打开的文档' };
+    const src = doc.selection ? doc.selection.firstNode : null;
+    if (!src || !src.rasterInterface) return { ok: false, note: '请先选中一个图片或像素图层' };
+    const spread = doc.currentSpread;
+    const box = src.getSpreadBaseBox();
+    if (!(box.width > 0 && box.height > 0)) return { ok: false, note: '源图层尺寸无效' };
+    const initialIds = new Set();
+    try { for (const n of spread.children.toArray()) initialIds.add(String(n.nodeId)); } catch (e) {}
+    const sourceWasVisible = src.isVisible;
+    const oldSel = doc.selection;
+    const sourceKey = asciiTag(src, ASCII_SOURCE_KEY) || ('ascii-' + Date.now().toString(36));
+    const matched = asciiFindTagged(spread, ASCII_RESULT_KEY).filter(n => {
+        const meta = asciiTag(n, ASCII_RESULT_KEY);
+        try { return meta && (meta.sourceKey === sourceKey || String(meta.sourceId) === String(src.nodeId)); }
+        catch (e) { return true; }
+    });
+    const old = matched[0] || null;
+    let success = false, createdRoot = null;
+    try {
+        if (!src.isVisible) doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), true));
+        const px = readSelectedPixels(doc);
+        const rawPath = newSourcePath();
+        writeRaw(rawPath, px.u8);
+        const cfg = a.cfg || a.params || {};
+        const q = [
+            'in=' + encodeURIComponent(rawPath),
+            'out=' + encodeURIComponent(rawPath + '.ascii.json'),
+            'w=' + px.width, 'h=' + px.height, 'fmt=' + encodeURIComponent(px.fmt),
+            'cfg=' + encodeURIComponent(JSON.stringify(cfg)),
+        ].join('&');
+        const built = getJsonOk(SERVER + '/v1/ascii/build?' + q, 60);
+        const payload = JSON.parse(File.readAll(built.shapes_file).toString('utf8'));
+        const shapes = payload.shapes || [];
+        if (!shapes.length) throw new Error('后端没有输出可见矢量形状');
+        const G = require('/geometry.js');
+        const { PolyCurve, Curve, CurveBuilder } = G;
+        const { Colour } = require('/colours.js');
+        const { FillDescriptor } = require('/fills.js');
+        const { LineStyleDescriptor } = require('/linestyle.js');
+        const { PolyCurveNodeDefinition } = require('/nodes.js');
+        const { InsertionMode } = require('/commands.js');
+        const X = n => box.x + n * box.width;
+        const Y = n => box.y + n * box.height;
+        const fills = new Map();
+        const fillFor = c => {
+            const key = c.join(',');
+            if (!fills.has(key)) fills.set(key, FillDescriptor.createSolid(Colour.createRGBA8({
+                r: c[0], g: c[1], b: c[2], alpha: 255,
+            })));
+            return fills.get(key);
+        };
+        const add = AddChildNodesCommandBuilder.create();
+        add.setInsertionTarget(spread);
+        add.setInsertionMode(InsertionMode.Inside_AtFront);
+        let drawn = 0;
+        for (const s of shapes) {
+            const pc = PolyCurve.create();
+            let stroke = null;
+            if (s.k === 'bg') {
+                pc.addCurve(Curve.createRectangle({ x: box.x, y: box.y, width: box.width, height: box.height }));
+            } else if (s.k === 'p') {
+                for (const ring of (s.rings || [])) {
+                    if (!ring || ring.length < 3) continue;
+                    let b = CurveBuilder.create().beginXY(X(ring[0][0]), Y(ring[0][1]));
+                    for (let i = 1; i < ring.length; i++) b.lineToXY(X(ring[i][0]), Y(ring[i][1]));
+                    pc.addCurve(b.close().createCurve());
+                }
+            } else if (s.k === 'l') {
+                const pts = s.pts || [];
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const x0 = X(pts[i][0]), y0 = Y(pts[i][1]);
+                    const x1 = X(pts[i + 1][0]), y1 = Y(pts[i + 1][1]);
+                    const dx = (x1 - x0) / 3, dy = (y1 - y0) / 3;
+                    const b = CurveBuilder.create().beginXY(x0, y0)
+                        .addBezierXY(x0 + dx, y0 + dy, x0 + 2 * dx, y0 + 2 * dy, x1, y1);
+                    pc.addCurve(b.createCurve());
+                }
+                stroke = LineStyleDescriptor.createDefault(Math.max(0.2, Math.min(box.width / Math.max(1, payload.meta.cols), box.height / Math.max(1, payload.meta.rows)) * 0.055));
+            }
+            if (!pc || !String(pc)) continue;
+            const def = PolyCurveNodeDefinition.create(pc, stroke ? null : fillFor(s.c), stroke, null, null);
+            def.userDescription = 'ASCII · ' + (s.k === 'bg' ? '背景' : s.k === 'l' ? '轮廓' : '矢量');
+            add.addNode(def);
+            drawn++;
+        }
+        if (!drawn) throw new Error('矢量节点准备失败');
+        const t0 = Date.now();
+        doc.executeCommand(add.createCommand(false));
+        const fresh = spread.children.toArray().filter(n => !initialIds.has(String(n.nodeId)));
+        const ids = new Set(fresh.map(n => String(n.nodeId)));
+        const created = fresh.filter(n => !n.parent || !ids.has(String(n.parent.nodeId)));
+        if (created.length !== drawn) throw new Error('生成节点数量异常：' + created.length + '/' + drawn);
+        doc.executeCommand(DocumentCommand.createSetWindingMode(Selection.create(doc, created), G.WindingOrder.NonZero));
+        doc.executeCommand(DocumentCommand.createGroupNodes(Selection.create(doc, created)));
+        const grouped = spread.children.toArray().filter(n => !initialIds.has(String(n.nodeId)));
+        createdRoot = grouped.find(n => n.isGroupNode && n.children.toArray().length === drawn);
+        if (!createdRoot) throw new Error('结果分组失败');
+        createdRoot.userDescription = 'ASCII · ' + payload.meta.filterName + ' · ' + payload.meta.cols + '×' + payload.meta.rows;
+        const meta = Object.assign({}, payload.meta, { sourceKey: sourceKey, sourceId: String(src.nodeId) });
+        doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, createdRoot), ASCII_RESULT_KEY, JSON.stringify(meta)));
+        doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, src), ASCII_SOURCE_KEY, sourceKey));
+        doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), false));
+        if (old) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, [old]), true));
+        doc.selection = createdRoot;
+        success = true;
+        return { ok: true, note: 'ascii ok', result: { shapes: drawn, ms: Date.now() - t0, meta: meta, replaced: old ? String(old.nodeId) : null } };
+    } catch (e) {
+        return { ok: false, note: String(e && e.message ? e.message : e) };
+    } finally {
+        try {
+            const cleanup = spread.children.toArray().filter(n => !initialIds.has(String(n.nodeId)));
+            if (cleanup.length) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, cleanup), true));
+            if (!success) {
+                if (src.isVisible !== sourceWasVisible) doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), sourceWasVisible));
+                doc.selection = oldSel;
+            }
+        } catch (e) {}
+    }
+}
+
 function dispatch(it) {
     const cmd = String(it.cmd || '');
     const args = it.args || {};
@@ -569,6 +712,7 @@ function dispatch(it) {
     if (cmd === 'gateC') return doGateC(args);
     if (cmd === 'timing') return doTiming(args);
     if (cmd === 'reqfile') return doReqFile(args);
+    if (cmd === 'ascii') return doAscii(args);
     return { ok: false, note: 'unknown cmd: ' + cmd };
 }
 

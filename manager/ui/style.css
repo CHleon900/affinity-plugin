@@ -769,3 +769,14 @@ body.expanded #panel { display: flex; }
 .pane[data-pane="settings"].active .set-hot-keys { margin-top: 7px; }
 .pane[data-pane="settings"].active .set-cell { padding: 4px 0; }
 .pane[data-pane="settings"].active .set-cell + .set-cell { padding-top: 5px; }
+
+/* §31 ascii.studio 独立矢量插件面板：同一套 MONO 纸感 token，参数两行紧凑排 */
+.asc-row { display: grid; grid-template-columns: 62px 1fr 28px; align-items: center; gap: 6px; min-height: 22px; }
+.asc-row:has(.asc-sel) { grid-template-columns: 62px 1fr; }
+.asc-k { font: 10px/1.2 var(--sans); color: var(--muted); white-space: nowrap; }
+.asc-v { font: 10px/1 var(--mono); color: var(--ink-2); text-align: right; }
+.asc-sel { height: 20px; font: 10px/1 var(--sans); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; }
+.asc-rng { width: 100%; height: 16px; accent-color: var(--ink); margin: 0; }
+#ascPreview .np-body { gap: 4px; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; flex: 0 1 auto; }
+#ascPreview .fxp-shot { flex: 1 1 0; min-height: 90px; }
