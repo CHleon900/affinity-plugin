@@ -1,76 +1,75 @@
-# 安装与使用
+# 安装与使用（v0.1.6）
 
-## 1. 安装（不需要管理员）
+## 1. 下载
 
-从本仓的 **Releases** 页下载 `AffinityPlugin-Setup.zip`（含已编译的后端运行时，不需要装 Python），解压到任意目录，然后在该目录里：
+到 [Releases v0.1.6](https://github.com/CHleon900/affinity-plugin/releases/tag/v0.1.6)
+下载 **`AffinityPlugin-Setup-public.zip`**（约 62 MB，内含已打包好的后端，不需要另装 Python）。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
+Invoke-WebRequest -Uri "https://github.com/CHleon900/affinity-plugin/releases/download/v0.1.6/AffinityPlugin-Setup-public.zip" -OutFile "$env:TEMP\AffinityPlugin-Setup-public.zip"
+Expand-Archive "$env:TEMP\AffinityPlugin-Setup-public.zip" -DestinationPath "$env:TEMP\AffinityPluginSetup" -Force
 ```
 
-默认装到 `%LOCALAPPDATA%\AffinityPlugin`（想换位置加 `-Target D:\Somewhere\AffinityPlugin`）。
+## 2. 安装（免管理员）
+
+进解压目录，双击 **`install.bat`**（等价于 `powershell -ExecutionPolicy Bypass -File install.ps1`）。
+
+默认装到 `%LOCALAPPDATA%\AffinityPlugin`，完成后自动启动管理器。可加参数：
+
+| 参数 | 作用 |
+|---|---|
+| `-Target D:\Somewhere\AffinityPlugin` | 换安装目录 |
+| `-NoStart` | 只装不启动 |
 
 安装器做的事：
+1. 停掉同目录正在跑的管理器（只停同一路径的，不误杀开发实例）
+2. 铺 `affinity-plugin-manager.exe`、`app\`（前端 + 后端运行时）、`packs\` 与说明/许可文件
+3. 写目录钉子 `%APPDATA%\com.leon.affinity-plugin-manager\plugin-root.txt`（不带 BOM）与 `auto-exit.txt=1`
+4. 接管开始菜单 / 桌面 / 任务栏固定里的 Affinity 快捷方式（原 `.lnk` 备份为 `*.affplugin-bak`）
+5. 启动管理器（隐藏窗口）
 
-1. 停掉同目录正在跑的管理器（只停这个目录里的，不会误杀别的）；
-2. 把文件铺到安装目录（`app\` 是后端与静态资源，`packs\` 是插件包）；
-3. 在桌面和开始菜单建「Affinity 插件」快捷方式；
-4. 起管理器面板。加 `-NoStart` 则只装不启动。
+**不写 Windows 登录启动项**：随 Affinity 启停，不打开 Affinity 时不在后台占用。
 
-## 2. 用
+## 3. 使用
 
-**面板**：运行「Affinity 插件」快捷方式，会出现一个悬浮球，点开是面板。左边是滤镜库，右边是参数。
+- **随软件启动**：从被接管的 Affinity 快捷方式打开 Affinity，右下角出现圆形小球；关掉 Affinity 后约 1.3 秒内管理器、后端与端口一起退出。
+- **快捷键提示条**：在 Affinity 前台操作时，软件下方实时显示与当前操作相关的 2 条 **Affinity 官方快捷键**（来自官方 505 条：Photo 261 + Designer 244）。提示条只显示软件自身的键；`Ctrl+Alt+P` 是管理器自注册的热键，用于唤出/收起插件面板，不在提示条中。
+- **插件面板**：点小球展开，三页签「插件 / 滤镜库 / 设置」；滤镜库点滤镜 → 调参数 → 回车应用。
+- **装自己的插件包**：把 `.affpkg`（或 `.zip`）拖进面板，或用「+ 包」。公开安装包不含闭源滤镜包，所以滤镜库默认空，自行导入即可。
 
-**装滤镜包**：把 `.affpkg`（或 `.zip`）直接拖进面板，或用面板上的「+ 包」。装完立刻出现在滤镜列表里，不用重启。
+## 4. 卸载
 
-**关**：关面板窗口即退；后端跟着一起退，不留后台进程。
+双击安装目录里的 `uninstall.bat`：停进程、还原 Affinity 快捷方式、删安装目录与配置目录。
 
-## 3. 卸载
+## 5. 写自己的插件包
 
-安装目录里的 `uninstall.bat`（或在系统设置里卸载）。它删安装目录与快捷方式，不碰你的滤镜包文件。
+一个 Python 模块 + `manifest.json`，打成 zip 改后缀 `.affpkg`，拖进面板即装：
+`manifest.json` 写 `schema/id/name/version/entry/api/provides.pixel_filters`，
+entry 模块导出 `FILTERS` 与 `META`。详见根目录 [README.md](../README.md)。
 
-## 4. 自己写滤镜
-
-滤镜就是一个 Python 模块 + `manifest.json`，打成 zip 改名 `.affpkg`。契约见 README 的「插件包」一节。
-
-写完可以直接拖进面板试，不用重启。
-
-## 5. 从源码跑（开发用）
+## 6. 从源码跑（可选）
 
 ```powershell
 python -X utf8 server/effect_server.py --port 8799
+# 需要装依赖：pip install -r requirements.txt；构建管理器另需 Rust 与 Node
+cd manager/src-tauri && cargo build --release
+# 自制安装包：packaging/build_runtime.ps1 → packaging/build_package.ps1
 ```
 
-要装依赖先 `pip install -r requirements.txt`。管理器需要 Rust 与 Node：
-
-```powershell
-cd manager/src-tauri
-cargo build --release
-```
-
-## 5.1 自己出安装包
-
-```powershell
-# 1) 打包后端运行时（需要 pip install pyinstaller）
-powershell -ExecutionPolicy Bypass -File packaging/build_runtime.ps1
-# 2) 组装安装目录（会读 manager 的 release 产物）
-powershell -ExecutionPolicy Bypass -File packaging/build_package.ps1
-```
-
-第二步在没有闭源滤镜包时会照常完成，只是装完滤镜库为空——这正是本仓发布时的状态。
-要带滤镜库，把闭源包放到同级目录 `../affinity-plugin-closed`，或用环境变量 `AFFINITY_PLUGIN_CLOSED` 指过去。
-
-## 6. 环境变量（都可选）
+## 7. 环境变量
 
 | 变量 | 作用 |
 |---|---|
-| `AFFINITY_FX_TOOLS_DIR` | 外部抠图工具链目录；不设则抠图接口返回未配置 |
-| `AFFINITY_FX_GEWAI_DIR` | 外部“一格”滤镜模块目录；不设则不启用 |
-| `CUTOUT_MODELS_HOME` | 抠图模型目录；不设用用户目录下的默认位置 |
-| `AFFINITY_PLUGIN_ROOT` | 插件根目录（管理器启动后端时会自动注入） |
+| `AFFINITY_FX_TOOLS_DIR` | 外部抠图工具目录 |
+| `AFFINITY_FX_GEWAI_DIR` | 外部一格滤镜模块目录 |
+| `CUTOUT_MODELS_HOME` | 抠图模型目录（默认用户目录下） |
+| `AFFINITY_PLUGIN_ROOT` | 插件根目录（安装时自动注入） |
+| `AFF_ANCHOR_LOG` | 锚点/随宿主退出日志 |
+| `AFF_TOOL_SIG_POLL` | 设 `0` 关闭签名轮询 |
 
-## 7. 常见问题
+## 8. 排障
 
-- **滤镜库是空的**：没装滤镜包。把 `fx.gallery.affpkg` 拖进面板，或自己写一个。
-- **面板打不开**：看 `%LOCALAPPDATA%\AffinityPlugin\logs\` 下的日志；常见原因是 8800 端口被别的程序占了。
-- **后端起不来**：先 `curl http://127.0.0.1:8800/health`，能返回 JSON 就说明它在跑。
+- **滤镜库是空的**：公开包不含闭源滤镜包，拖入自己的 `.affpkg` 即可
+- **小球不出现**：确认从被接管的 Affinity 快捷方式启动；可在设置里重新点「随 Affinity 启动」接管
+- **后端没起来**：看 `%LOCALAPPDATA%\AffinityPlugin\app\logs\backend.out.log` / `backend.err.log`，常见原因是 8800 端口被占
+- **自检**：浏览器打开 `http://127.0.0.1:8800/health`，能返回 JSON 即后端正常
