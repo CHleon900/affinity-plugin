@@ -171,7 +171,7 @@ mod win_anchor {
         out
     }
 
-    fn affinity_pids() -> Vec<u32> { pids_named("Affinity.exe") }
+    pub fn affinity_pids() -> Vec<u32> { pids_named("Affinity.exe") }
 
     /// 按 pid 强杀（用于收掉「上一个管理器实例留下的」后端；没有句柄关系就只能这样）。
     pub fn kill_pid(pid: u32) -> bool {
@@ -863,12 +863,19 @@ fn spawn_win_anchor(app: tauri::AppHandle) {
         let mut seen: u64 = 0;
         // 刚亮出来的一小段时间里密集自检：窗口会在 show 后约 20ms 被系统撑成 152×50（见 ensure_ball_size）。
         let mut burst = 0u32;
-        // 随宿主退出的计时：这次运行里见过宿主之后，宿主窗口消失满 8s 就跟着退（见文件下方 autoexit 注释）。
+        // 随宿主退出的计时：这次运行里见过宿主之后，宿主进程真的没了就立刻退（见文件下方 autoexit 注释）。
         let mut host_seen = false;
         let mut host_gone_at: Option<std::time::Instant> = None;
         loop {
-            // 事件驱动：前台切换 / 宿主移动缩放 / 最小化恢复都会立刻唤醒（毫秒级）；250ms 兜底轮询。
-            let wait_ms = if burst > 0 { 40 } else { 250 };
+            // 事件驱动：前台切换 / 宿主移动缩放 / 最小化恢复 / 宿主销毁都会立刻唤醒（毫秒级）；
+            // 250ms 兜底轮询，宿主窗口已消失的收尾段缩到 80ms，让退出更跟手。
+            let wait_ms = if burst > 0 {
+                40
+            } else if host_seen && win_events::HOST.load(Ordering::Relaxed) == 0 {
+                80
+            } else {
+                250
+            };
             if burst > 0 { burst -= 1; }
             win_events::wait(&mut seen, wait_ms);
             let Some(w) = app.get_webview_window("main") else { return };
@@ -892,19 +899,30 @@ fn spawn_win_anchor(app: tauri::AppHandle) {
             win_events::HOST.store(aff.unwrap_or(0), Ordering::Relaxed);
 
             // 随宿主退出：只有「本次运行里真的见过宿主窗口」之后才计时，单开管理器不会被误杀。
-            // 8s 宽限是为了容纳关掉再重开 Affinity 的动作；到点就退，顺带收掉自己拉起的后端。
+            // 判据从「窗口消失等 8s」收紧为「Affinity.exe 进程真的不在了 + 0.3s 防抖」：
+            // 宿主最小化/重启时进程还在→不退出；进程真没了→0.3s 内退干净，顺带收掉自己拉起的后端。
             if autoexit_on() {
                 if aff.is_some() {
                     host_seen = true;
                     host_gone_at = None;
                 } else if host_seen {
-                    let since = *host_gone_at.get_or_insert_with(std::time::Instant::now);
-                    if since.elapsed().as_secs_f64() >= 8.0 {
-                        win_anchor::log("EXIT  host gone 8s");
-                        let st = app.state::<Backend>();
-                        stop_backend(&st);
-                        app.exit(0);
-                        return;
+                    if !win_anchor::affinity_pids().is_empty() {
+                        // 进程还活着（最小化 / 宿主正在重启）：不计时。
+                        host_gone_at = None;
+                    } else {
+                        let since = *host_gone_at.get_or_insert_with(std::time::Instant::now);
+                        if since.elapsed().as_secs_f64() >= 0.3 {
+                            // 最后一次复核：防抖的 0.3s 内又开了宿主就继续留着。
+                            if win_anchor::find_affinity().is_some() || !win_anchor::affinity_pids().is_empty() {
+                                host_gone_at = None;
+                            } else {
+                                win_anchor::log("EXIT  host process gone 0.3s");
+                                let st = app.state::<Backend>();
+                                stop_backend(&st);
+                                app.exit(0);
+                                return;
+                            }
+                        }
                     }
                 }
             }
@@ -1271,7 +1289,12 @@ fn stop_backend(state: &Backend) {
     if let Ok(mut g) = state.0.lock() {
         if let Some(mut c) = g.take() {
             let _ = c.kill();
-            let _ = c.wait();
+            // 有界等待：kill 已发出，最多等 200ms 让子进程收尾，不把退出卡在 wait() 上。
+            let deadline = std::time::Instant::now() + std::time::Duration::from_millis(200);
+            while std::time::Instant::now() < deadline {
+                if matches!(c.try_wait(), Ok(Some(_))) { break; }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
         }
     }
     kill_adopted_backend();
@@ -2383,6 +2406,7 @@ fn ensure_ps_bridge_installed() {
 // 随宿主退出：Affinity 一关，管理器跟着退（LEON 红线「打开软件就是开启插件，关闭软件也是关闭插件」）。
 // 默认开，设置页可关；只有「本次运行里真的见过宿主窗口」之后才会计时，
 // 所以单开管理器调参数（宿主从未出现）不会被这条逻辑杀掉。
+// 判据＝Affinity.exe 进程列表清空 + 0.3s 防抖（原来是窗口消失等 8s，太慢，LEON 要求缩短）。
 static AUTO_EXIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 fn autoexit_cfg_path(app: &tauri::AppHandle) -> PathBuf {
