@@ -1,10 +1,8 @@
 /* R6 全量官方快捷键表（Affinity Help 官方表 505 条，随包 data/shortcuts.json）
-   提示条、快捷键页、组合键实时回显全部从这张表查，不猜键位。 */
+   仅服务「快捷键提示」条：当前工具键位与组合键实时回显全部从这张表查，不猜键位。 */
 (function () {
   let data = { photo: [], design: [] };
   let loaded = false;
-  let scope = 'all';
-  let toolOnly = false;
   let combo = '';
   let comboAt = 0;
   let currentTool = null;
@@ -101,68 +99,19 @@
     const act = hits[0].action.length > 13 ? hits[0].action.slice(0, 12) + '…' : hits[0].action;
     return '刚按 ' + combo + ' · ' + act;
   }
-  function esc(s) {
-    return String(s || '').replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
-  function render() {
-    const box = document.getElementById('scList');
-    const meta = document.getElementById('scCount');
-    const chip = document.getElementById('scToolChip');
-    if (!box) return;
-    if (chip) {
-      chip.hidden = !currentTool;
-      chip.textContent = currentTool ? '当前工具 · ' + currentTool.name : '当前工具';
-      chip.classList.toggle('active', toolOnly);
-    }
-    if (!loaded) return;
-    const input = document.getElementById('scSearch');
-    const q = ((input && input.value) || '').trim().toLowerCase();
-    const qn = q ? norm(q) : '';
-    const list = rows(scope).filter((r) => {
-      if (toolOnly && currentTool && !toolMatches(r, currentTool.name)) return false;
-      if (!q) return true;
-      return (r.action || '').toLowerCase().indexOf(q) >= 0
-        || String(r.keys || '').toLowerCase().indexOf(q) >= 0
-        || (qn && norm(r.keys).indexOf(qn) >= 0);
-    });
-    if (meta) meta.textContent = list.length + ' / ' + count() + ' 条';
-    box.innerHTML = list.length
-      ? list.map((r) => '<div class="sc-row"><span class="sc-key">' + esc(r.keys)
-          + '</span><span class="sc-act">' + esc(r.action) + '</span><span class="sc-src">' + r.app + '</span></div>').join('')
-      : '<div class="sc-empty">没有匹配的官方快捷键</div>';
-  }
-  function wire() {
-    document.querySelectorAll('.sc-chip[data-scope]').forEach((b) => {
-      b.addEventListener('click', () => {
-        scope = b.dataset.scope;
-        document.querySelectorAll('.sc-chip[data-scope]').forEach((x) => x.classList.toggle('active', x === b));
-        render();
-      });
-    });
-    const chip = document.getElementById('scToolChip');
-    if (chip) chip.addEventListener('click', () => { toolOnly = !toolOnly; render(); });
-    const input = document.getElementById('scSearch');
-    if (input) input.addEventListener('input', render);
-  }
   async function load() {
-    if (loaded) { render(); return; }
+    if (loaded) return;
     try {
       const r = await fetch('./data/shortcuts.json');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       data = { photo: j.photo || [], design: j.design || [] };
       loaded = true;
-      render();
-    } catch (e) {
-      const box = document.getElementById('scList');
-      if (box) box.innerHTML = '<div class="sc-empty">官方快捷键表读取失败：' + esc(e.message || e) + '</div>';
+    } catch (_) {
     }
   }
-  wire();
   window.AffShortcuts = {
-    load, render, count, rows, norm, shortKey, findByNormKey, toolMatches, toolHints,
+    load, count, rows, norm, shortKey, findByNormKey, toolMatches, toolHints,
     setCombo, comboHint, setTool: (t) => {
       const changed = (currentTool && currentTool.name) !== (t && t.name);
       currentTool = t;

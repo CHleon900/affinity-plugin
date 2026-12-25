@@ -107,8 +107,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (!expanded || e.ctrlKey || e.altKey || e.metaKey) return;
   if (typing) return;
-  if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
-    switchTab({ 1: 'plugins', 2: 'fx', 3: 'settings', 4: 'keys' }[e.key]);
+  if (e.key === '1' || e.key === '2' || e.key === '3') {
+    switchTab({ 1: 'plugins', 2: 'fx', 3: 'settings' }[e.key]);
     e.preventDefault();
     return;
   }
@@ -157,7 +157,6 @@ document.querySelectorAll('.tab[data-tab]').forEach((btn) => {
     const fxst = $('fxStatus');
     if (fxst) { fxst.className = 'fx-status'; fxst.textContent = ''; }
     if (btn.dataset.tab === 'fx') loadFx();
-    if (btn.dataset.tab === 'keys' && window.AffShortcuts) window.AffShortcuts.render();
     hintIdle();
   });
 });
