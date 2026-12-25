@@ -11,6 +11,9 @@ if errorlevel 1 exit /b 1
 echo === 2 cnvtpipl ===
 "%SDK%\samplecode\resources\Cnvtpipl.exe" build\pipl.rr build\pipl.rc
 if errorlevel 1 exit /b 2
+echo === 2.5 strip Adobe sample stringtable ===
+powershell -NoProfile -Command "$p='build\pipl.rc'; $s=[IO.File]::ReadAllText($p); $s=[regex]::Replace($s,'(?s)STRINGTABLE\s+DISCARDABLE\s+BEGIN.*?END\r?\n',''); [IO.File]::WriteAllText($p,$s)"
+if errorlevel 1 exit /b 2
 echo === 3 rc ===
 rc /nologo /fo build\pipl.res build\pipl.rc
 if errorlevel 1 exit /b 3

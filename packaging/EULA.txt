@@ -5,7 +5,7 @@ Affinity 插件 — 最终用户许可协议（EULA）
 
 一、授权范围
 1. 你可以在自己拥有或控制的电脑上安装、使用本软件，用于个人或商业图像处理工作。
-2. 你可以把完整安装包原样转交他人安装，前提是同时保留本协议、THIRD_PARTY_LICENSES.txt 与 LICENSE-fx.gallery.txt。
+2. 你可以把完整安装包原样转交他人安装，前提是同时保留本协议、THIRD_PARTY_LICENSES.txt 与 LICENSE-fx.gallery.txt。本软件中的开源部分另按 MIT 许可证（LICENSE）授权，可自由修改与再分发，只需保留版权声明与许可全文。
 3. 你用本软件产出的图像成果归你所有，可自由使用、发布、销售。
 
 二、隐私与数据边界
@@ -14,7 +14,7 @@ Affinity 插件 — 最终用户许可协议（EULA）
 3. 你可以在设置中关闭「随 Affinity 启动」或直接卸载以停止全部采集。
 
 三、限制
-1. 不得反编译、修改或再分发本软件及随附闭源滤镜包的算法代码（详见 LICENSE-fx.gallery.txt）。
+1. 不得反编译、修改或再分发随附闭源滤镜包的算法代码（详见 LICENSE-fx.gallery.txt）；本限制不适用于按 MIT 许可证授权的开源部分（见 LICENSE）。
 2. 不得移除或篡改版权声明、本协议与第三方许可声明。
 3. 本协议不授予任何商标使用权。
 
@@ -28,4 +28,4 @@ Affinity 插件 — 最终用户许可协议（EULA）
 违反本协议任一条款，许可自动终止，你应立即停止使用并删除本软件。
 
 七、其它
-本协议受中华人民共和国法律管辖。未尽事宜参照 LICENSE-fx.gallery.txt 与 THIRD_PARTY_LICENSES.txt。
+本协议受中华人民共和国法律管辖。开源部分以根目录 LICENSE（MIT）为准；闭源滤镜包以 LICENSE-fx.gallery.txt 为准；第三方组件见 THIRD_PARTY_LICENSES.txt。本协议与 MIT 许可有冲突时，对开源部分以 MIT 许可为准。
