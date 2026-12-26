@@ -2520,7 +2520,7 @@ fn daemon_send_blocking(cmd: &str, args: &serde_json::Value) -> Result<serde_jso
                 }
             }
         }
-        std::thread::sleep(Duration::from_millis(400));
+        std::thread::sleep(Duration::from_millis(120));
     }
     Ok(serde_json::json!({ "ok": false, "id": id, "note": "等待 Affinity 回执超时（请确认脚本库已运行 affinity-daemon.js）" }))
 }

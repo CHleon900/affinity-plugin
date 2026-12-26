@@ -3,7 +3,7 @@
  *
  * 背景：Affinity 的脚本引擎没有「让外部程序调用脚本」的入口（MCP 在 CN 3.3.1 被隐藏）。
  * 所以唯一点火动作是：用户在「窗口 ▸ 脚本 ▸ 脚本库」里手动运行本脚本一次。
- * 本脚本用 JSLib 的 setInterval 常驻，每 500ms 向本机 effect-server 的 daemon 邮箱取一件差事：
+ * 本脚本用 JSLib 的 setInterval 常驻，每 150ms 向本机 effect-server 的 daemon 邮箱取一件差事：
  *   管理器 POST /v1/daemon/send {cmd,args} → 本脚本 GET /v1/daemon/poll 取走 → 执行 → GET /v1/daemon/ack 回执
  * 目前支持：noop（心跳）/ ping（报当前文档）/ fx（对选中图层做一次效果，走和 affinity-plugins.js 同一条像素通道）。
  * 再次运行本脚本 = 停掉旧计时器再起一个新的（防多重常驻）。
@@ -27,7 +27,7 @@ const CONFIG_PATH = "D:\\02-Projects\\dshplace\\affinity-plugin\\plugin\\config\
 let WORKDIR = "D:\\02-Projects\\dshplace\\affinity-plugin\\_work\\native";
 const WORKDIR_FALLBACK = "C:/Users/CL/Desktop/aff_work";
 const TIMEOUT_SEC = 30;
-const POLL_MS = 500;
+const POLL_MS = 150;
 const SCRIPT_ID = 'affinity-daemon@1.0.0';
 const RECIPE_TAG = 'affinityFx:';
 const RECIPE_VERSION = 1;
