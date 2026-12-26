@@ -115,6 +115,23 @@ function readSelectedPixels(doc) {
     const u8 = new Uint8Array(ri.createCompatibleBuffer(true).buffer);
     return { width: width, height: height, u8: u8, fmt: rawFmt(width, height, u8.length) };
 }
+// Affinity 的 rasterInterface 缓冲区总是整张画布尺寸，图层比画布小时四周全是透明填充；
+// 直接按画布尺寸生成 ASCII 会把内容挤到左上角几格。按图层实际包围盒裁掉填充再算。
+function cropPixelsToBox(px, box) {
+    const bpp = px.u8.length / (px.width * px.height);
+    const x0 = Math.max(0, Math.min(px.width - 1, Math.round(box.x || 0)));
+    const y0 = Math.max(0, Math.min(px.height - 1, Math.round(box.y || 0)));
+    const x1 = Math.max(x0 + 1, Math.min(px.width, Math.round((box.x || 0) + (box.width || px.width))));
+    const y1 = Math.max(y0 + 1, Math.min(px.height, Math.round((box.y || 0) + (box.height || px.height))));
+    const w = x1 - x0, h = y1 - y0;
+    if (w === px.width && h === px.height && x0 === 0 && y0 === 0) return px;
+    const out = new Uint8Array(w * h * bpp);
+    for (let y = 0; y < h; y++) {
+        const src = ((y0 + y) * px.width + x0) * bpp;
+        out.set(px.u8.subarray(src, src + w * bpp), y * w * bpp);
+    }
+    return { width: w, height: h, u8: out, fmt: px.fmt };
+}
 function newSourcePath() {
     return WORKDIR + '\\src_' + Date.now() + '_' + Math.floor(Math.random() * 1000000) + '.raw';
 }
@@ -592,22 +609,24 @@ function doAscii(args) {
     const oldSel = doc.selection;
     const sourceKey = asciiTag(src, ASCII_SOURCE_KEY) || ('ascii-' + Date.now().toString(36));
     const matched = asciiFindTagged(spread, ASCII_RESULT_KEY).filter(n => {
-        const meta = asciiTag(n, ASCII_RESULT_KEY);
+        let meta = asciiTag(n, ASCII_RESULT_KEY);
+        try { meta = JSON.parse(meta); } catch (e) {}
         try { return meta && (meta.sourceKey === sourceKey || String(meta.sourceId) === String(src.nodeId)); }
         catch (e) { return true; }
     });
-    const old = matched[0] || null;
+    const olds = matched;
     let success = false, createdRoot = null;
     try {
         if (!src.isVisible) doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), true));
         const px = readSelectedPixels(doc);
+        const cropped = cropPixelsToBox(px, box);
         const rawPath = newSourcePath();
-        writeRaw(rawPath, px.u8);
+        writeRaw(rawPath, cropped.u8);
         const cfg = a.cfg || a.params || {};
         const q = [
             'in=' + encodeURIComponent(rawPath),
             'out=' + encodeURIComponent(rawPath + '.ascii.json'),
-            'w=' + px.width, 'h=' + px.height, 'fmt=' + encodeURIComponent(px.fmt),
+            'w=' + cropped.width, 'h=' + cropped.height, 'fmt=' + encodeURIComponent(cropped.fmt),
             'cfg=' + encodeURIComponent(JSON.stringify(cfg)),
         ].join('&');
         const built = getJsonOk(SERVER + '/v1/ascii/build?' + q, 60);
@@ -637,7 +656,8 @@ function doAscii(args) {
         let drawn = 0;
         for (const s of shapes) {
             const pc = PolyCurve.create();
-            let stroke = null;
+            let lineFill = null;
+            let lineStyle = null;
             if (s.k === 'bg') {
                 pc.addCurve(Curve.createRectangle({ x: box.x, y: box.y, width: box.width, height: box.height }));
             } else if (s.k === 'p') {
@@ -657,10 +677,11 @@ function doAscii(args) {
                         .addBezierXY(x0 + dx, y0 + dy, x0 + 2 * dx, y0 + 2 * dy, x1, y1);
                     pc.addCurve(b.createCurve());
                 }
-                stroke = LineStyleDescriptor.createDefault(Math.max(0.2, Math.min(box.width / Math.max(1, payload.meta.cols), box.height / Math.max(1, payload.meta.rows)) * 0.055));
+                lineFill = fillFor(s.c);
+                lineStyle = LineStyleDescriptor.createDefault(Math.max(0.2, Math.min(box.width / Math.max(1, payload.meta.cols), box.height / Math.max(1, payload.meta.rows)) * 0.055));
             }
             if (!pc || !String(pc)) continue;
-            const def = PolyCurveNodeDefinition.create(pc, stroke ? null : fillFor(s.c), stroke, null, null);
+            const def = PolyCurveNodeDefinition.create(pc, lineStyle ? null : fillFor(s.c), lineStyle ? lineFill : null, lineStyle, null);
             def.userDescription = 'ASCII · ' + (s.k === 'bg' ? '背景' : s.k === 'l' ? '轮廓' : '矢量');
             add.addNode(def);
             drawn++;
@@ -682,17 +703,17 @@ function doAscii(args) {
         doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, createdRoot), ASCII_RESULT_KEY, JSON.stringify(meta)));
         doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, src), ASCII_SOURCE_KEY, sourceKey));
         doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), false));
-        if (old) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, [old]), true));
+        if (olds.length) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, olds), true));
         doc.selection = createdRoot;
         success = true;
-        return { ok: true, note: 'ascii ok', result: { shapes: drawn, ms: Date.now() - t0, meta: meta, replaced: old ? String(old.nodeId) : null } };
+        return { ok: true, note: 'ascii ok', result: { shapes: drawn, ms: Date.now() - t0, meta: meta, replaced: olds.map(n => String(n.nodeId)) } };
     } catch (e) {
         return { ok: false, note: String(e && e.message ? e.message : e) };
     } finally {
         try {
-            const cleanup = spread.children.toArray().filter(n => !initialIds.has(String(n.nodeId)));
-            if (cleanup.length) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, cleanup), true));
             if (!success) {
+                const cleanup = spread.children.toArray().filter(n => !initialIds.has(String(n.nodeId)));
+                if (cleanup.length) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, cleanup), true));
                 if (src.isVisible !== sourceWasVisible) doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), sourceWasVisible));
                 doc.selection = oldSel;
             }
