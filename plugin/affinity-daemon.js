@@ -13,13 +13,18 @@
 const { app } = require('/application.js');
 const { Document } = require('/document.js');
 const { ImageNodeDefinition, RasterNodeDefinition, ContainerNodeDefinition } = require('/nodes.js');
-const { AddChildNodesCommandBuilder, CompoundCommandBuilder, DocumentCommand } = require('/commands.js');
+const { AddChildNodesCommandBuilder, CompoundCommandBuilder, DocumentCommand, InsertionMode } = require('/commands.js');
 const { Selection } = require('/selections.js');
 const { Bitmap, RasterFormat } = require('/rasterobject.js');
 const { File, FileSystemApi } = require('/fs.js');
 const { HttpRequest, RequestMethod } = require('/network.js');
 const { setInterval, Timer } = require('/timers.js');
 const { PixelReaderWriterRGBA8 } = require('/pixelaccessor.js');
+const { Transform, Point } = require('/geometry.js');
+const { ArtTextNodeDefinition } = require('/nodes.js');
+const { StoryBuilder } = require('/storybuilder.js');
+const { StoryDelta } = require('/storydelta.js');
+const { GlyphAttDoubleType } = require('/glyphatts.js');
 
 const CONFIG_PATH = "D:\\02-Projects\\dshplace\\affinity-plugin\\plugin\\config\\plugins.json";
 // 脚本宿主的文件权限可能只覆盖桌面（MCP execute_script 下实测：项目目录 PERMISSION_DENIED），
@@ -577,6 +582,45 @@ function doReqFile(args) {
 const ASCII_RESULT_KEY = 'affinity.ascii.result';
 const ASCII_SOURCE_KEY = 'affinity.ascii.source';
 
+// 原版 Menlo 转曲字形管线：让 Affinity 自己把 9 个字符转成平滑矢量轮廓，
+// 按真实墨迹面积排序（与原脚本一致），避免本机 8x8 点阵发硬。
+function asciiGlyphTemplates(doc, spread, chars, mode, prefix) {
+    const add = AddChildNodesCommandBuilder.create();
+    add.setInsertionTarget(spread);
+    add.setInsertionMode(InsertionMode.Inside_AtFront);
+    chars.forEach((c, i) => {
+        const sb = StoryBuilder.create().setToArtisticTextDefaultStyle(doc.dpi, doc.format);
+        sb.applyGlyphDelta(StoryDelta.createPostscriptName(mode >= 5 ? 'Menlo-Regular' : 'Menlo-Bold'));
+        sb.applyGlyphDelta(StoryDelta.createGlyphDouble(GlyphAttDoubleType.Height, 100));
+        sb.addText(c);
+        const def = ArtTextNodeDefinition.createFromStoryBuilder(new Point(i * 120, 0), sb);
+        def.userDescription = prefix + i;
+        add.addNode(def);
+    });
+    doc.executeCommand(add.createCommand(false));
+    let templates = spread.children.toArray().filter(n => String(n.userDescription || '').startsWith(prefix));
+    if (templates.length !== chars.length) throw new Error('字符轮廓准备失败：' + templates.length + '/' + chars.length);
+    doc.executeCommand(DocumentCommand.createConvertToCurves(Selection.create(doc, templates)));
+    templates = spread.children.toArray().filter(n => String(n.userDescription || '').startsWith(prefix));
+    if (templates.some(n => !n.isPolyCurveNode)) throw new Error('字符转曲失败');
+    const glyphs = templates.map(n => {
+        const b = n.getSpreadBaseBox();
+        const poly = n.curvesInterface.polyPolyCurves.clone().transform(n.baseToSpreadTransform);
+        let area = 0;
+        for (let y = b.y; y < b.y + b.height; y += 2)
+            for (let x = b.x; x < b.x + b.width; x += 2)
+                if (poly.containsPoint(new Point(x + 1, y + 1), false, n.curvesInterface.windingOrder, true)) area += 4;
+        return {
+            char: chars[Number(String(n.userDescription).slice(prefix.length))],
+            area: area, box: b,
+            curve: n.polyCurve.clone().transform(n.baseToSpreadTransform),
+            winding: n.curvesInterface.windingOrder,
+        };
+    }).sort((a, b) => a.area - b.area);
+    doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, templates), true));
+    return glyphs;
+}
+
 function asciiTag(node, key) {
     try { return node && node.hasKey(key) ? node.getValueForKey(key) : null; } catch (e) { return null; }
 }
@@ -631,8 +675,10 @@ function doAscii(args) {
         ].join('&');
         const built = getJsonOk(SERVER + '/v1/ascii/build?' + q, 60);
         const payload = JSON.parse(File.readAll(built.shapes_file).toString('utf8'));
+        const meta = payload.meta || {};
         const shapes = payload.shapes || [];
-        if (!shapes.length) throw new Error('后端没有输出可见矢量形状');
+        const glyphPlan = meta.glyphPlan || null;
+        if (!shapes.length && !glyphPlan) throw new Error('后端没有输出可见矢量形状');
         const G = require('/geometry.js');
         const { PolyCurve, Curve, CurveBuilder } = G;
         const { Colour } = require('/colours.js');
@@ -654,7 +700,48 @@ function doAscii(args) {
         add.setInsertionTarget(spread);
         add.setInsertionMode(InsertionMode.Inside_AtFront);
         let drawn = 0;
-        for (const s of shapes) {
+        if (glyphPlan) {
+            const glyphs = asciiGlyphTemplates(doc, spread, meta.chars || [], meta.filter,
+                'ASCII-TPL-' + Date.now().toString(36) + '-');
+            const byChar = Object.create(null);
+            glyphs.forEach(g => { byChar[g.char] = g; });
+            const maxGW = Math.max.apply(null, glyphs.map(g => g.box.width));
+            const maxGH = Math.max.apply(null, glyphs.map(g => g.box.height));
+            const minArea = glyphs[0].area, maxArea = glyphs[glyphs.length - 1].area;
+            const cw = box.width / Math.max(1, meta.cols), ch = box.height / Math.max(1, meta.rows);
+            const dark = meta.style >= 2;
+            for (const s of shapes) {
+                if (s.k !== 'bg') continue;
+                const pc = PolyCurve.create();
+                pc.addCurve(Curve.createRectangle({ x: box.x, y: box.y, width: box.width, height: box.height }));
+                const def = PolyCurveNodeDefinition.create(pc, fillFor(s.c), null, null, null);
+                def.userDescription = 'ASCII · 背景';
+                add.addNode(def);
+                drawn++;
+            }
+            for (const p of glyphPlan) {
+                let glyph, scaleX, scaleY;
+                if (meta.filter === 5) {
+                    glyph = byChar[p.lineChar] || glyphs[0];
+                    scaleX = scaleY = Math.min(cw * .88 / maxGW, ch * .90 / maxGH);
+                } else {
+                    const light = p.l;
+                    const coverage = dark ? Math.pow(light, .85) : 1 - Math.pow(light, .85);
+                    const target = minArea + coverage * (maxArea - minArea);
+                    glyph = glyphs.reduce((best, g) => Math.abs(g.area - target) < Math.abs(best.area - target) ? g : best, glyphs[0]);
+                    if (glyph.char === '(' || glyph.char === ')') glyph = byChar[(p.col + p.row) % 2 ? '(' : ')'] || glyph;
+                    scaleX = cw * .88 / maxGW;
+                    scaleY = ch * .86 / maxGH;
+                }
+                const xf = Transform.createTranslate(box.x + (p.col + .5) * cw, box.y + (p.row + .5) * ch)
+                    .multiply(Transform.createScale(scaleX, scaleY))
+                    .multiply(Transform.createTranslate(-glyph.box.centre.x, -glyph.box.centre.y));
+                const def = PolyCurveNodeDefinition.create(glyph.curve.clone().transform(xf), fillFor(p.c), null, null, null);
+                def.userDescription = 'ASCII · ' + glyph.char + ' · ' + String(p.row + 1).padStart(2, '0') + ':' + String(p.col + 1).padStart(2, '0');
+                add.addNode(def);
+                drawn++;
+            }
+        } else for (const s of shapes) {
             const pc = PolyCurve.create();
             let lineFill = null;
             let lineStyle = null;
@@ -698,15 +785,17 @@ function doAscii(args) {
         const grouped = spread.children.toArray().filter(n => !initialIds.has(String(n.nodeId)));
         createdRoot = grouped.find(n => n.isGroupNode && n.children.toArray().length === drawn);
         if (!createdRoot) throw new Error('结果分组失败');
-        createdRoot.userDescription = 'ASCII · ' + payload.meta.filterName + ' · ' + payload.meta.cols + '×' + payload.meta.rows;
-        const meta = Object.assign({}, payload.meta, { sourceKey: sourceKey, sourceId: String(src.nodeId) });
-        doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, createdRoot), ASCII_RESULT_KEY, JSON.stringify(meta)));
+        createdRoot.userDescription = 'ASCII · ' + meta.filterName + ' · ' + meta.cols + '×' + meta.rows;
+        // meta.glyphPlan 可有上千格（>60KB），不能塞进节点 tag 或 ack URL（GET 超长会静默失败）。
+        const resultMeta = Object.assign({}, meta, { glyphSource: meta.glyphSource || 'bitmap', sourceKey: sourceKey, sourceId: String(src.nodeId) });
+        delete resultMeta.glyphPlan;
+        doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, createdRoot), ASCII_RESULT_KEY, JSON.stringify(resultMeta)));
         doc.executeCommand(DocumentCommand.createSetTagValueForKey(Selection.create(doc, src), ASCII_SOURCE_KEY, sourceKey));
         doc.executeCommand(DocumentCommand.createSetVisibility(Selection.create(doc, src), false));
         if (olds.length) doc.executeCommand(DocumentCommand.createDeleteSelection(Selection.create(doc, olds), true));
         doc.selection = createdRoot;
         success = true;
-        return { ok: true, note: 'ascii ok', result: { shapes: drawn, ms: Date.now() - t0, meta: meta, replaced: olds.map(n => String(n.nodeId)) } };
+        return { ok: true, note: 'ascii ok', result: { shapes: drawn, ms: Date.now() - t0, meta: resultMeta, replaced: olds.map(n => String(n.nodeId)) } };
     } catch (e) {
         return { ok: false, note: String(e && e.message ? e.message : e) };
     } finally {

@@ -3,15 +3,17 @@
 
 移植并改造自 @电波苏打 的 ASCII 生成器 v1.00：
 - 保留发行版 5 种模式（字符化 / 点阵织纹 / 浮点 / 字符线描 / 线框）与 4 种配色；
-- 去掉拼豆/拼豆图纸、Dialog 弹窗、260 色卡与 Menlo 字体转曲依赖；
-- 字符改为内置 8x8 点阵轮廓（纯多边形，行段合并，矢量可编辑），算法核心落到 Python，
-  输出归一化形状描述供 Affinity daemon 建矢量节点，同时出一张透明 PNG 预览。
+- 去掉拼豆/拼豆图纸、Dialog 弹窗与 260 色卡；
+- 模式 0/5 的字形恢复原版 Menlo 转曲管线：Python 只算网格与颜色并出平滑字形预览，
+  Affinity daemon 用 StoryBuilder + createConvertToCurves 生成真实字符轮廓、按墨迹面积挑字；
+- 模式 1/4/6 仍由 Python 输出归一化矢量形状供 daemon 建可编辑节点。
 """
 import base64
 import io
 import math
+import os
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 FILTERS = [("0", "字符化"), ("1", "点阵织纹"), ("4", "浮点"), ("5", "字符线描"), ("6", "线框")]
 STYLES = ["原色透明底", "黑白透明底", "原色深底", "黑白深底"]
@@ -66,6 +68,9 @@ FONT = {
 CHAR_RAMP = [".", "`", ",", "'", ":", ";", "!", "/", "i", "|", "r", "c", "7", "t", "s", "%",
              "*", "n", "u", "&", "3", "o", "a", "$", "B", "8", "@", "#", "M", "W"]
 CONTOUR_CHARS = ["_", "-", "\\", "|", "/", ".", ":", "(", ")"]
+# 原版 Menlo 转曲字形表：mode 0 按真实墨迹面积排序，mode 5 按方向选字
+ORIG_CHARS_0 = [".", ":", "/", "(", ")", "+", "%", "#", "@"]
+ORIG_CHARS_5 = [".", ":", "-", "_", "|", "/", "\\", "(", ")"]
 # 与字形 ink 覆盖率对应（8x8 点阵实心像素数），按密度升序挑字
 RAMP_BY_AREA = sorted(set(CHAR_RAMP), key=lambda c: (sum(row.count("1") for row in FONT[c]), c))
 FONT_AREA = {c: sum(row.count("1") for row in FONT[c]) for c in set(CHAR_RAMP) | set(CONTOUR_CHARS)}
@@ -83,7 +88,7 @@ META = {
         {"key": "cols", "label": "网格列数", "type": "range", "def": 88, "min": 16, "max": 160, "step": 1},
         {"key": "contrast", "label": "对比度 %", "type": "range", "def": 100, "min": 25, "max": 200, "step": 1},
         {"key": "floatThreshold", "label": "浮点阈值 %", "type": "range", "def": 28, "min": 0, "max": 90, "step": 1},
-        {"key": "lineThreshold", "label": "轮廓阈值 %", "type": "range", "def": 22, "min": 1, "max": 90, "step": 1},
+        {"key": "lineThreshold", "label": "轮廓阈值 %", "type": "range", "def": 8, "min": 1, "max": 90, "step": 1},
         {"key": "regionLevels", "label": "轮廓层数", "type": "range", "def": 4, "min": 2, "max": 8, "step": 1},
         {"key": "wireColor", "label": "线框配色", "type": "select", "def": 0,
          "items": [{"v": 0, "t": "黑色"}, {"v": 1, "t": "白色"}]},
@@ -97,9 +102,10 @@ def _cfg(raw):
     out = {"filter": int(c.get("filter", 0)), "style": int(c.get("style", 0)),
            "cols": int(c.get("cols", 88)), "contrast": int(c.get("contrast", 100)),
            "floatThreshold": int(c.get("floatThreshold", 28)),
-           "lineThreshold": int(c.get("lineThreshold", 22)),
-           "regionLevels": int(c.get("regionLevels", 4)),
-           "wireColor": int(c.get("wireColor", 0))}
+            "lineThreshold": int(c.get("lineThreshold", 8)),
+            "regionLevels": int(c.get("regionLevels", 4)),
+            "wireColor": int(c.get("wireColor", 0)),
+            "glyphSource": str(c.get("glyphSource", "affinity"))}
     valid = {0, 1, 4, 5, 6}
     if out["filter"] not in valid:
         raise ValueError("不支持的模式: %s" % out["filter"])
@@ -110,6 +116,8 @@ def _cfg(raw):
     out["lineThreshold"] = max(1, min(90, out["lineThreshold"]))
     out["regionLevels"] = max(2, min(8, out["regionLevels"]))
     out["wireColor"] = 0 if out["wireColor"] == 0 else 1
+    if out["glyphSource"] not in ("affinity", "bitmap"):
+        out["glyphSource"] = "affinity"
     return out
 
 
@@ -490,6 +498,83 @@ def _ink(r, g, b, cfg, style=None):
     return [q(r), q(g), q(b)]
 
 
+_FONT_GLYPH_CACHE = {}
+
+
+def _font_glyph_templates(chars, bold):
+    """用本机等宽字体生成平滑字形轮廓，供面板预览（最终矢量在 Affinity 里转曲）。"""
+    key = (tuple(chars), bold)
+    if key in _FONT_GLYPH_CACHE:
+        return _FONT_GLYPH_CACHE[key]
+    font = None
+    for name in (("consolab.ttf", "consola.ttf") if bold else ("consola.ttf", "consolab.ttf")):
+        path = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts", name)
+        if os.path.isfile(path):
+            try:
+                font = ImageFont.truetype(path, 64)
+                break
+            except OSError:
+                pass
+    if font is None:
+        font = ImageFont.load_default()
+    out = []
+    for ch in chars:
+        mask = font.getmask(ch, mode="L")
+        box = mask.getbbox()
+        if box is None:
+            out.append({"char": ch, "area": 0, "img": Image.new("L", (1, 1))})
+            continue
+        im = Image.fromarray(np.asarray(mask, dtype=np.uint8)).crop(box)
+        area = float(np.asarray(im, dtype=np.float64).sum()) / 255.0
+        out.append({"char": ch, "area": area, "img": im})
+    out.sort(key=lambda g: g["area"])
+    _FONT_GLYPH_CACHE[key] = out
+    return out
+
+
+def _font_glyph_preview(plan, chars, mode, cfg, cols, rows, preview_w, bg):
+    """按 Affinity 原版面积映射画平滑字形预览 PNG（与 daemon 转曲结果同源公式）。"""
+    ph = max(1, round(preview_w * rows / cols))
+    canvas = Image.new("RGBA", (preview_w, ph), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(canvas)
+    if bg:
+        dr.rectangle([0, 0, preview_w - 1, ph - 1], fill=tuple(int(v) for v in bg) + (255,))
+    glyphs = _font_glyph_templates(chars, bold=(mode == 0))
+    by_char = {g["char"]: g for g in glyphs}
+    max_w = max(g["img"].width for g in glyphs)
+    max_h = max(g["img"].height for g in glyphs)
+    min_area = glyphs[0]["area"]
+    max_area = glyphs[-1]["area"]
+    dark = cfg["style"] >= 2
+    mono = cfg["style"] % 2 == 1
+    cw, ch = 1.0 / cols, 1.0 / rows
+    quant = lambda v: max(0, min(255, round(v / 8) * 8))
+    for c in plan:
+        col, row = c["row"], c["col"]
+        rgb = c["c"]
+        if mode == 5:
+            glyph = by_char.get(c["lineChar"]) or glyphs[0]
+            ink = [239, 243, 248] if mono and dark else ([30, 35, 56] if mono else [quant(dark and 80 + v * 0.65 or v) for v in rgb])
+            sx, sy = cw * 0.88 / max_w * preview_w, ch * 0.90 / max_h * ph
+        else:
+            light = c["l"]
+            coverage = (light ** 0.85) if dark else (1 - light ** 0.85)
+            target = min_area + coverage * (max_area - min_area)
+            glyph = min(glyphs, key=lambda g: abs(g["area"] - target))
+            if glyph["char"] in ("(", ")"):
+                glyph = by_char["(" if (col + row) % 2 else ")"]
+            ink = [239, 243, 248] if mono and dark else ([22, 29, 42] if mono else [quant(70 + v * 0.72 if dark else v) for v in rgb])
+            sx, sy = cw * 0.88 / max_w * preview_w, ch * 0.86 / max_h * ph
+        tw, th = max(1, round(sx)), max(1, round(sy))
+        gimg = glyph["img"].resize((tw, th), Image.Resampling.LANCZOS)
+        cx, cy = (col + 0.5) * cw * preview_w, (row + 0.5) * ch * ph
+        tint = Image.new("RGBA", (tw, th), tuple(int(v) for v in ink) + (255,))
+        canvas.paste(tint, (round(cx - tw / 2), round(cy - th / 2)), gimg)
+    buf = io.BytesIO()
+    canvas.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def build(img, cfg_raw, preview_w=640):
     """RGBA PIL.Image + 参数 → {ok, shapes, meta, preview_png_b64}。"""
     cfg = _cfg(cfg_raw)
@@ -511,6 +596,10 @@ def build(img, cfg_raw, preview_w=640):
     shapes = []
     counts = {}
     emitted = 0
+    glyph_plan = None
+    glyph_chars = None
+    mono = cfg["style"] % 2 == 1
+    quant = lambda v: max(0, min(255, round(v / 8) * 8))
     cw, ch = 1.0 / cols, 1.0 / rows
     t0 = __import__("time").time()
 
@@ -523,15 +612,29 @@ def build(img, cfg_raw, preview_w=640):
         emitted = len(paths); counts["轮廓"] = emitted
     elif mode == 5:
         cells = _contour_cells(arr, cols, rows, cfg["lineThreshold"])
+        if cfg["glyphSource"] == "affinity":
+            glyph_chars = ORIG_CHARS_5
+            glyph_plan = []
         for c in cells:
-            x = c["col"] * cw; y = c["row"] * ch
-            rings = _glyph_rings(c["lineChar"], x + cw * 0.06, y + ch * 0.05, cw * 0.88, ch * 0.90)
-            shapes.append({"k": "p", "rings": rings, "c": _ink(c["r"], c["g"], c["b"], cfg)})
-            emitted += 1; counts[c["lineChar"]] = counts.get(c["lineChar"], 0) + 1
+            if glyph_plan is not None:
+                rgb = c["r"], c["g"], c["b"]
+                ink = ([239, 243, 248] if dark else [30, 35, 56]) if mono else (
+                    [quant(80 + v * 0.65) for v in rgb] if dark else [quant(v) for v in rgb])
+                glyph_plan.append({"row": c["row"], "col": c["col"],
+                                   "lineChar": c["lineChar"], "c": ink})
+                emitted += 1; counts[c["lineChar"]] = counts.get(c["lineChar"], 0) + 1
+            else:
+                x = c["col"] * cw; y = c["row"] * ch
+                rings = _glyph_rings(c["lineChar"], x + cw * 0.06, y + ch * 0.05, cw * 0.88, ch * 0.90)
+                shapes.append({"k": "p", "rings": rings, "c": _ink(c["r"], c["g"], c["b"], cfg)})
+                emitted += 1; counts[c["lineChar"]] = counts.get(c["lineChar"], 0) + 1
     else:
         cells, lo, hi = _cell_stats(arr, cols, rows)
         if not cells:
             raise ValueError("图片没有可见像素")
+        if mode == 0 and cfg["glyphSource"] == "affinity":
+            glyph_chars = ORIG_CHARS_0
+            glyph_plan = []
         for c in cells:
             x, y = c["col"] * cw, c["row"] * ch
             cx, cy = x + cw / 2, y + ch / 2
@@ -565,6 +668,13 @@ def build(img, cfg_raw, preview_w=640):
                 shapes.append({"k": "p", "rings": rings, "c": color})
                 emitted += 1; counts["织纹%d" % ti] = counts.get("织纹%d" % ti, 0) + 1
                 continue
+            if glyph_plan is not None:
+                rgb = c["r"], c["g"], c["b"]
+                ink = ([239, 243, 248] if dark else [22, 29, 42]) if mono else (
+                    [quant(70 + v * 0.72) for v in rgb] if dark else [quant(v) for v in rgb])
+                glyph_plan.append({"row": c["row"], "col": c["col"], "l": light, "c": ink})
+                emitted += 1
+                continue
             coverage = (light ** 0.85) if dark else (1 - light ** 0.85)
             target = FONT_AREA[RAMP_BY_AREA[0]] * (1 - coverage) + FONT_AREA[RAMP_BY_AREA[-1]] * coverage
             ch_sym = min(RAMP_BY_AREA, key=lambda k: abs(FONT_AREA[k] - target))
@@ -586,25 +696,30 @@ def build(img, cfg_raw, preview_w=640):
 
     png_b64 = ""
     if preview_w > 0:
-        ph = max(1, round(preview_w * rows / cols))
-        canvas = Image.new("RGBA", (preview_w, ph), (0, 0, 0, 0))
-        dr = ImageDraw.Draw(canvas)
-        for s in shapes:
-            col = tuple(int(max(0, min(255, v))) for v in s["c"]) + (255,)
-            if s["k"] == "bg":
-                dr.rectangle([0, 0, preview_w - 1, ph - 1], fill=col)
-            elif s["k"] == "p":
-                for ring in s["rings"]:
-                    dr.polygon([(px * preview_w, py * ph) for px, py in ring], fill=col)
-            elif s["k"] == "l":
-                pts = [(px * preview_w, py * ph) for px, py in s["pts"]]
-                for i in range(len(pts) - 1):
-                    dr.line([pts[i], pts[i + 1]], fill=col, width=max(1, int(round(s["w"] * preview_w))))
-        buf = io.BytesIO(); canvas.save(buf, format="PNG")
-        png_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        if glyph_plan is not None:
+            png_b64 = _font_glyph_preview(glyph_plan, glyph_chars, mode, cfg, cols, rows, preview_w, bg)
+        else:
+            ph = max(1, round(preview_w * rows / cols))
+            canvas = Image.new("RGBA", (preview_w, ph), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(canvas)
+            for s in shapes:
+                col = tuple(int(max(0, min(255, v))) for v in s["c"]) + (255,)
+                if s["k"] == "bg":
+                    dr.rectangle([0, 0, preview_w - 1, ph - 1], fill=col)
+                elif s["k"] == "p":
+                    for ring in s["rings"]:
+                        dr.polygon([(px * preview_w, py * ph) for px, py in ring], fill=col)
+                elif s["k"] == "l":
+                    pts = [(px * preview_w, py * ph) for px, py in s["pts"]]
+                    for i in range(len(pts) - 1):
+                        dr.line([pts[i], pts[i + 1]], fill=col, width=max(1, int(round(s["w"] * preview_w))))
+            buf = io.BytesIO(); canvas.save(buf, format="PNG")
+            png_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     meta = {"plugin": "ascii.studio", "filter": mode,
             "filterName": dict((int(i), n) for i, n in FILTERS)[mode],
             "style": cfg["style"], "cols": cols, "rows": rows,
             "elements": emitted, "counts": counts, "transparent": bg is None,
             "ms": int((__import__("time").time() - t0) * 1000)}
+    if glyph_plan is not None:
+        meta.update({"glyphSource": "affinity", "chars": glyph_chars, "glyphPlan": glyph_plan})
     return {"ok": True, "shapes": shapes, "meta": meta, "preview_png_b64": png_b64}
