@@ -1002,7 +1002,14 @@ def _op_ascii_preview(payload):
                     os.remove(tmp_raw)
             except OSError:
                 pass
-    return _aff_call(work)
+    try:
+        return _aff_call(work)
+    except Exception as e:  # noqa: BLE001
+        # 选区不在/脚本引擎重启等必须回结构化 400，不能让 HTTP 线程断连
+        # （前端会把 RemoteDisconnected 误报成「后端未连接」，与底栏真实状态矛盾）。
+        msg = str(e) or type(e).__name__
+        return Reply(400, {"ok": False, "error": msg,
+                           "hint": "无选区 · 请先在 Affinity 选中图片图层" if "选中" in msg else msg})
 
 def _fx_register(info, node_id, src_img, plugin, params, head, desc, chain=None):
     """把「这一层是谁、源像素长什么样、配方是什么」记下来，供后续重调。"""

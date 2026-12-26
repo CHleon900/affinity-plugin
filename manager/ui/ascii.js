@@ -96,7 +96,7 @@
       }
     } catch (e) {
       if (seq !== S.seq) return;
-      hint.textContent = '后端未连接';
+      hint.textContent = '预览失败：' + ((e && e.message) || String(e));
     }
   }
   async function apply() {
@@ -130,6 +130,7 @@
     const fx = $('fxPreview');
     if (fx) fx.hidden = true;
     status('');
+    if (window.AffPanelSize) window.AffPanelSize.set(298, 418);
   }
   async function open() {
     if (!S.meta) {
@@ -149,6 +150,7 @@
     status('');
     renderParams();
     S.open = true;
+    if (window.AffPanelSize) window.AffPanelSize.set(340, 540);
     preview();
   }
   window.AffAsc = { open, close, apply, count: 1, isOpen: () => S.open };
@@ -157,5 +159,8 @@
     const a = $('ascApply');
     if (c) c.addEventListener('click', close);
     if (a) a.addEventListener('click', apply);
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.addEventListener('click', () => { if (S.open && t.dataset.tab !== 'fx') close(); });
+    });
   });
 })();

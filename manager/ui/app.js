@@ -14,6 +14,7 @@ let connecting = false;
 let expanded = false;
 let busy = false;
 let collapsedPos = null;
+let anchorBR = null; // 展开态右下角锚点（物理像素）：大预览改尺寸时保持右下角不动
 
 const ls = (w, h) => ({ type: 'Logical', width: w, height: h });
 const ps = (x, y) => ({ type: 'Physical', x: Math.round(x), y: Math.round(y) });
@@ -26,8 +27,9 @@ async function expand() {
     collapsedPos = { x: p.x, y: p.y };
     const sf = await win.scaleFactor();
     const W = Math.round(298 * sf), H = Math.round(418 * sf);
-    let nx = p.x + Math.round(40 * sf) - W;
-    let ny = p.y + Math.round(40 * sf) - H;
+    anchorBR = { x: p.x + Math.round(40 * sf), y: p.y + Math.round(40 * sf) };
+    let nx = anchorBR.x - W;
+    let ny = anchorBR.y - H;
     try {
       const mon = await win.currentMonitor();
       if (mon) {
@@ -62,6 +64,7 @@ async function collapse() {
     document.body.classList.add('collapsed');
     document.body.classList.remove('expanded');
     panel.hidden = true;
+    anchorBR = null;
     hintIdle();
     refreshHint();
     await win.setSize(ls(40, 40));
@@ -72,6 +75,30 @@ async function collapse() {
     busy = false;
   }
 }
+
+/* 展开态改尺寸（如 ASCII 大预览）：右下角贴回锚点，不往右侧栏/状态栏溢出 */
+async function setPanelSize(w, h) {
+  if (!expanded || busy) return;
+  busy = true;
+  try {
+    const sf = await win.scaleFactor();
+    const W = Math.round(w * sf), H = Math.round(h * sf);
+    let nx = anchorBR ? anchorBR.x - W : 0;
+    let ny = anchorBR ? anchorBR.y - H : 0;
+    try {
+      const mon = await win.currentMonitor();
+      if (mon) {
+        const mx = mon.position.x, my = mon.position.y;
+        nx = Math.min(Math.max(nx, mx), mx + mon.size.width - W);
+        ny = Math.min(Math.max(ny, my), my + mon.size.height - H);
+      }
+    } catch (_) {}
+    await win.setSize(ls(w, h));
+    await win.setPosition(ps(nx, ny));
+  } catch (e) { console.error('setPanelSize failed', e); }
+  finally { busy = false; }
+}
+window.AffPanelSize = { set: setPanelSize };
 
 /* 悬浮钮：单击展开；按住拖动改位置 */
 let down = null;
